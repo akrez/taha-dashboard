@@ -22,6 +22,7 @@ class MaintenanceController extends Controller
             'migrate' => fn () => Artisan::call('migrate', ['--force' => true]),
             'seed_permissions' => fn () => Artisan::call('app:seed-permissions'),
             'optimize' => fn () => Artisan::call('app:optimize'),
+            'export' => fn () => Artisan::call('app:export'),
         ];
 
         foreach ($commands as $step => $command) {
