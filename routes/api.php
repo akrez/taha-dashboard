@@ -107,3 +107,4 @@ Route::middleware('auth:api')->group(function () use ($permission, $superAdmin) 
 });
 
 Route::get('/', [HomeController::class, 'index']);
+Route::get('/dashboard-charts', [HomeController::class, 'charts']);

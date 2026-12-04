@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\ActivityStatusEnum;
+use App\Enums\ProjectGroupEnum;
 use App\Models\Employer;
 use App\Models\Project;
 use Illuminate\Database\Eloquent\Collection;
@@ -59,5 +61,53 @@ class ProjectService
         $project->update(['is_active' => $isActive]);
 
         return $project;
+    }
+
+    /**
+     * داده‌های نمودارهای داشبورد مدیریتی.
+     *
+     * هر دو نمودار فقط پروژه‌های فعال سیستمی را در نظر می‌گیرند و همه‌ی
+     * گروه‌ها/وضعیت‌ها حتی با مقدار صفر بازگردانده می‌شوند تا نمودار در
+     * ابتدا خالی به نظر نرسد.
+     *
+     * @return array<string, array{labels: array<int, string>, data: array<int, int>}>
+     */
+    public function dashboardCharts(): array
+    {
+        $groupCounts = Project::query()
+            ->where('is_active', true)
+            ->where('activity_status', ActivityStatusEnum::InProgress->name)
+            ->selectRaw('project_group, COUNT(*) as aggregate')
+            ->groupBy('project_group')
+            ->pluck('aggregate', 'project_group');
+
+        $projectsByGroup = ['labels' => [], 'data' => []];
+        foreach (ProjectGroupEnum::cases() as $group) {
+            $projectsByGroup['labels'][] = $group->trans();
+            $projectsByGroup['data'][] = (int) ($groupCounts[$group->name] ?? 0);
+        }
+
+        $statusCounts = Project::query()
+            ->where('is_active', true)
+            ->selectRaw('activity_status, COUNT(*) as aggregate')
+            ->groupBy('activity_status')
+            ->pluck('aggregate', 'activity_status');
+
+        $statusOrder = ActivityStatusEnum::cases();
+
+        $projectsByStatus = ['labels' => [], 'data' => []];
+        foreach ($statusOrder as $status) {
+            $projectsByStatus['labels'][] = $status->trans();
+            $projectsByStatus['data'][] = (int) ($statusCounts[$status->name] ?? 0);
+        }
+
+        // «خالی» یعنی پروژه‌هایی که وضعیت فعالیت آن‌ها ثبت نشده است.
+        $projectsByStatus['labels'][] = 'خالی';
+        $projectsByStatus['data'][] = (int) ($statusCounts[''] ?? 0);
+
+        return [
+            'projectsByGroup' => $projectsByGroup,
+            'projectsByStatus' => $projectsByStatus,
+        ];
     }
 }

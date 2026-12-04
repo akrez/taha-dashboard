@@ -1,22 +1,13 @@
 import {
     BarChart,
-    Gauge,
-    gaugeClasses,
-    LineChart,
-    PieChart,
 } from '@mui/x-charts';
 import {
     AccessTime as AccessTimeIcon,
-    Assessment as AssessmentIcon,
     BarChart as BarChartIcon,
     CalendarToday as CalendarTodayIcon,
-    Engineering as EngineeringIcon,
     FiberManualRecord as LiveDotIcon,
     Insights as InsightsIcon,
     Link as LinkIcon,
-    PieChart as PieChartIcon,
-    Speed as SpeedIcon,
-    Timeline as TimelineIcon,
 } from '@mui/icons-material';
 import {
     Box,
@@ -27,8 +18,9 @@ import {
     Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
+import axios from 'axios';
+import { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import IranProjectsMap from './IranProjectsMap';
 import SlidesCarousel, { SLIDESHOW_HEIGHT } from './SlidesCarousel';
 import SlideshowSidebar from './SlideshowSidebar';
 
@@ -46,6 +38,23 @@ const faMonths = [
     'بهمن',
     'اسفند',
 ];
+
+/**
+ * پیکربندی محور عمودی به‌گونه‌ای که فقط اعداد صحیح نمایش داده شوند.
+ */
+function integerAxis(data) {
+    const max = Math.max(0, ...data.map((value) => Number(value) || 0));
+    const step = max <= 5 ? 1 : Math.ceil(max / 5);
+    const axisMax = max <= 5 ? Math.max(1, max) : step * 5;
+
+    return {
+        min: 0,
+        max: axisMax,
+        tickNumber: max <= 5 ? axisMax + 1 : 6,
+        valueFormatter: (value) =>
+            Number.isInteger(value) ? Number(value).toLocaleString('fa-IR') : '',
+    };
+}
 
 function PremiumCard({ title, subtitle, icon, badge, kpiTotal, kpiLabel, kpiCurrent, kpiCurrentLabel, gradient, children }) {
     return (
@@ -172,7 +181,7 @@ function PremiumCard({ title, subtitle, icon, badge, kpiTotal, kpiLabel, kpiCurr
             )}
 
             {/* Chart Area */}
-            <Box sx={{ p: 2, flexGrow: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Box sx={{ p: 2, flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
                 {children}
             </Box>
         </Card>
@@ -181,6 +190,35 @@ function PremiumCard({ title, subtitle, icon, badge, kpiTotal, kpiLabel, kpiCurr
 
 export default function DashboardIndex() {
     const { visits, slides, links, loading } = useOutletContext();
+    const [chartData, setChartData] = useState(null);
+    const [chartLoading, setChartLoading] = useState(true);
+
+    // داده‌های نمودارهای واقعی پس از رندر شدن صفحه با AJAX دریافت می‌شوند.
+    useEffect(() => {
+        let active = true;
+
+        axios
+            .get('/api/dashboard-charts')
+            .then((response) => {
+                if (active) {
+                    setChartData(response.data);
+                }
+            })
+            .catch(() => {
+                if (active) {
+                    setChartData(null);
+                }
+            })
+            .finally(() => {
+                if (active) {
+                    setChartLoading(false);
+                }
+            });
+
+        return () => {
+            active = false;
+        };
+    }, []);
 
     if (loading) {
         return (
@@ -218,8 +256,28 @@ export default function DashboardIndex() {
     const currentYear = visits?.currentYearTotal ?? totalMonthly;
     const currentMonth = visits?.currentMonthTotal ?? (monthlyData[monthlyData.length - 1] || 0);
 
+    const groupChart = chartData?.projectsByGroup ?? { labels: [], data: [] };
+    const statusChart = chartData?.projectsByStatus ?? { labels: [], data: [] };
+    const groupTotal = groupChart.data.reduce((acc, value) => acc + Number(value || 0), 0);
+    const statusTotal = statusChart.data.reduce((acc, value) => acc + Number(value || 0), 0);
+    const groupYAxis = integerAxis(groupChart.data);
+    const statusYAxis = integerAxis(statusChart.data);
+
     return (
         <>
+            {/* تعریف گرادیان‌های SVG برای رنگ‌بندی ستون‌های نمودارها */}
+            <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
+                <defs>
+                    <linearGradient id="kpiGroupGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#60a5fa" />
+                        <stop offset="100%" stopColor="#1d4ed8" />
+                    </linearGradient>
+                    <linearGradient id="kpiStatusGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#38bdf8" />
+                        <stop offset="100%" stopColor="#0284c7" />
+                    </linearGradient>
+                </defs>
+            </svg>
             <Box sx={{ position: 'relative' }}>
                 <Box
                     component="img"
@@ -312,10 +370,7 @@ export default function DashboardIndex() {
                 <SlidesCarousel slides={slides} />
             )}
 
-            {/* ماکت نمایشی: نقشه تعاملی پروژه‌های استانی */}
-            <IranProjectsMap />
-
-            {/* عنوان بخش داشبورد مدیریتی و شاخص‌های کلیدی عملکرد (۶ نمودار ارائه) */}
+            {/* عنوان بخش داشبورد مدیریتی و شاخص‌های کلیدی عملکرد */}
             <Box
                 sx={{
                     px: { xs: 2, sm: 3 },
@@ -354,7 +409,7 @@ export default function DashboardIndex() {
                 />
             </Box>
 
-            {/* شبکه ۶ نمودار ارائه */}
+            {/* دو نمودار واقعی شاخص‌های عملکرد (KPI) */}
             <Box
                 sx={{
                     display: 'grid',
@@ -368,187 +423,102 @@ export default function DashboardIndex() {
                     },
                 }}
             >
-                {/* نمودار ۱: پیشرفت فیزیکی پروژه‌ها (BarChart) */}
+                {/* نمودار واقعی ۱: تعداد پروژه‌های جاری هر گروه */}
                 <PremiumCard
-                    title="پیشرفت فیزیکی پروژه‌ها"
-                    subtitle="مقایسه درصد پیشرفت واقعی با برنامه مصوب"
-                    icon={<EngineeringIcon fontSize="small" />}
-                    badge="۵ پروژه فعال"
-                >
-                    <Box sx={{ width: '100%', height: 280 }}>
-                        <BarChart
-                            xAxis={[{ scaleType: 'band', data: ['خط ۷ مترو', 'تونل انتقال', 'میدان کتاب', 'سد مخزنی', 'خط ۳ مترو'] }]}
-                            series={[
-                                { data: [88, 74, 92, 65, 81], label: 'پیشرفت واقعی (٪)', color: '#1d4ed8' },
-                                { data: [92, 80, 95, 70, 85], label: 'برنامه مصوب (٪)', color: '#93c5fd' },
-                            ]}
-                            height={270}
-                            margin={{ top: 25, bottom: 35, left: 35, right: 10 }}
-                        />
-                    </Box>
-                </PremiumCard>
-
-                {/* نمودار ۲: روند ماهانه مصالح و عملیات اجرایی (LineChart با Area) */}
-                <PremiumCard
-                    title="عملیات بتن‌ریزی و خاکبرداری"
-                    subtitle="روند اجرایی ۶ ماه اخیر پروژه‌ها (هزار مترمکعب)"
-                    icon={<TimelineIcon fontSize="small" />}
-                    badge="شش ماهه ۱۴۰۴"
-                >
-                    <Box sx={{ width: '100%', height: 280 }}>
-                        <LineChart
-                            xAxis={[{ scaleType: 'point', data: ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور'] }]}
-                            series={[
-                                { data: [4.2, 5.1, 6.8, 6.3, 7.9, 8.6], label: 'بتن‌ریزی (k m³)', color: '#2563eb', area: true },
-                                { data: [7.5, 8.4, 9.6, 9.1, 11.2, 12.5], label: 'حفاری و خاکبرداری', color: '#38bdf8' },
-                            ]}
-                            height={270}
-                            margin={{ top: 25, bottom: 35, left: 40, right: 15 }}
-                        />
-                    </Box>
-                </PremiumCard>
-
-                {/* نمودار ۳: توزیع تخصص‌های مهندسی (Donut PieChart) */}
-                <PremiumCard
-                    title="تفکیک حوزه‌های مهندسی"
-                    subtitle="توزیع پروژه‌ها بر اساس دپارتمان‌های تخصصی"
-                    icon={<PieChartIcon fontSize="small" />}
-                    badge="۱۰۰٪ منابع"
-                >
-                    <Box sx={{ width: '100%', height: 280, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <PieChart
-                            series={[
-                                {
-                                    data: [
-                                        { id: 0, value: 34, label: 'سازه و سیویل (۳۴٪)', color: '#0a1128' },
-                                        { id: 1, value: 24, label: 'تاسیسات و برق (۲۴٪)', color: '#1d4ed8' },
-                                        { id: 2, value: 20, label: 'ژئوتکنیک (۲۰٪)', color: '#2563eb' },
-                                        { id: 3, value: 14, label: 'نقشه‌برداری (۱۴٪)', color: '#0284c7' },
-                                        { id: 4, value: 8, label: 'کنترل کیفیت (۸٪)', color: '#38bdf8' },
-                                    ],
-                                    innerRadius: 50,
-                                    outerRadius: 95,
-                                    paddingAngle: 3,
-                                    cornerRadius: 4,
-                                    cx: 110,
-                                },
-                            ]}
-                            height={260}
-                        />
-                    </Box>
-                </PremiumCard>
-
-                {/* نمودار ۴: شاخص‌های کلیدی راندمان و ایمنی (Dual Gauge) */}
-                <PremiumCard
-                    title="شاخص‌های راندمان و ایمنی (KPI)"
-                    subtitle="ضریب تحقق برنامه و ضریب ایمنی کارگاه‌ها"
-                    icon={<SpeedIcon fontSize="small" />}
-                    badge="تایید HSE"
-                >
-                    <Box sx={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-around', gap: 1 }}>
-                        <Box sx={{ textAlign: 'center' }}>
-                            <Gauge
-                                value={86}
-                                startAngle={-110}
-                                endAngle={110}
-                                height={150}
-                                width={140}
-                                sx={{
-                                    [`& .${gaugeClasses.valueText}`]: {
-                                        fontSize: 22,
-                                        fontWeight: 700,
-                                        fill: '#0a1128',
-                                    },
-                                    [`& .${gaugeClasses.valueArc}`]: {
-                                        fill: '#2563eb',
-                                    },
-                                    [`& .${gaugeClasses.referenceArc}`]: {
-                                        fill: '#e2e8f0',
-                                    },
-                                }}
-                                text={({ value }) => `${value}٪`}
-                            />
-                            <Typography variant="body2" fontWeight={600} sx={{ color: '#1e293b', mt: -1.5 }}>
-                                تحقق راندمان ماهانه
-                            </Typography>
-                            <Chip
-                                label="وضعیت مطلوب (A+)"
-                                size="small"
-                                sx={{ bgcolor: '#dbeafe', color: '#1e40af', fontSize: '0.68rem', height: 20, mt: 0.75 }}
-                            />
-                        </Box>
-                        <Box sx={{ textAlign: 'center' }}>
-                            <Gauge
-                                value={98}
-                                startAngle={-110}
-                                endAngle={110}
-                                height={150}
-                                width={140}
-                                sx={{
-                                    [`& .${gaugeClasses.valueText}`]: {
-                                        fontSize: 22,
-                                        fontWeight: 700,
-                                        fill: '#0a1128',
-                                    },
-                                    [`& .${gaugeClasses.valueArc}`]: {
-                                        fill: '#10b981',
-                                    },
-                                    [`& .${gaugeClasses.referenceArc}`]: {
-                                        fill: '#e2e8f0',
-                                    },
-                                }}
-                                text={({ value }) => `${value}٪`}
-                            />
-                            <Typography variant="body2" fontWeight={600} sx={{ color: '#1e293b', mt: -1.5 }}>
-                                ضریب ایمنی و HSE
-                            </Typography>
-                            <Chip
-                                label="بدون حادثه فردی"
-                                size="small"
-                                sx={{ bgcolor: '#dcfce7', color: '#15803d', fontSize: '0.68rem', height: 20, mt: 0.75 }}
-                            />
-                        </Box>
-                    </Box>
-                </PremiumCard>
-
-                {/* نمودار ۵: شیفت‌های کاری ماشین‌آلات سنگین (Stacked BarChart) */}
-                <PremiumCard
-                    title="کارکرد ماشین‌آلات و شیفت‌ها"
-                    subtitle="تفکیک ساعات کارکرد شیفت روز و شب در هفته"
+                    title="تعداد پروژه‌های جاری هر گروه"
+                    subtitle="پروژه‌های فعال سیستمی با وضعیت فعالیت «جاری»"
                     icon={<BarChartIcon fontSize="small" />}
-                    badge="مجموع شیفت‌ها"
+                    badge={`${Number(groupTotal).toLocaleString('fa-IR')} پروژه`}
+                    gradient="linear-gradient(90deg, #0a1128 0%, #1d4ed8 100%)"
                 >
-                    <Box sx={{ width: '100%', height: 280 }}>
-                        <BarChart
-                            xAxis={[{ scaleType: 'band', data: ['شنبه', '۱شنبه', '۲شنبه', '۳شنبه', '۴شنبه', '۵شنبه'] }]}
-                            series={[
-                                { data: [85, 92, 88, 95, 90, 60], label: 'شیفت روز (ساعت)', stack: 'shift', color: '#1e3a8a' },
-                                { data: [65, 70, 75, 72, 68, 40], label: 'شیفت شب (ساعت)', stack: 'shift', color: '#60a5fa' },
-                            ]}
-                            height={270}
-                            margin={{ top: 25, bottom: 35, left: 35, right: 10 }}
-                        />
-                    </Box>
+                    {chartLoading ? (
+                        <Box sx={{ width: '100%', flex: 1, minHeight: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <CircularProgress size={32} />
+                        </Box>
+                    ) : (
+                        <Box sx={{ width: '100%', flex: 1, minHeight: 300 }}>
+                            <BarChart
+                                xAxis={[{
+                                    scaleType: 'band',
+                                    data: groupChart.labels.length ? groupChart.labels : ['—'],
+                                    height: 52,
+                                    tickLabelInterval: () => true,
+                                    tickLabelStyle: { fontSize: 12, angle: -90, textAnchor: 'end', fill: '#ffffff', stroke: '#0a1128', strokeWidth: 3, paintOrder: 'stroke', fontWeight: 700 },
+                                }]}
+                                yAxis={[groupYAxis]}
+                                series={[
+                                    {
+                                        data: groupChart.data.length ? groupChart.data : [0],
+                                        color: '#1d4ed8',
+                                        barLabel: (item) => Number(item.value).toLocaleString('fa-IR'),
+                                        barLabelPlacement: 'outside',
+                                    },
+                                ]}
+                                hideLegend
+                                borderRadius={5}
+                                grid={{ horizontal: true }}
+                                margin={{ top: 20, bottom: 0, left: 30, right: 12 }}
+                                slotProps={{
+                                    barLabel: {
+                                        style: { fill: '#0f172a', fontWeight: 700, fontSize: 13 },
+                                    },
+                                }}
+                                sx={{
+                                    '& .MuiBarChart-element': { fill: 'url(#kpiGroupGradient)' },
+                                    '& .MuiChartsGrid-line': { stroke: 'rgba(148, 163, 184, 0.25)' },
+                                }}
+                            />
+                        </Box>
+                    )}
                 </PremiumCard>
 
-                {/* نمودار ۶: تبادل مدارک فنی و ترافیک هفتگی (Smooth Curve LineChart) */}
+                {/* نمودار واقعی ۲: تعداد پروژه‌ها از نظر وضعیت */}
                 <PremiumCard
-                    title="تبادل مستندات و نقشه‌ها"
-                    subtitle="ترافیک دانلود مدارک فنی و اسناد پیمان"
-                    icon={<AssessmentIcon fontSize="small" />}
-                    badge="۷ روز گذشته"
+                    title="تعداد پروژه‌ها از نظر وضعیت از ابتدای شرکت"
+                    subtitle="پروژه‌های فعال سیستمی به تفکیک وضعیت فعالیت"
+                    icon={<InsightsIcon fontSize="small" />}
+                    badge={`${Number(statusTotal).toLocaleString('fa-IR')} پروژه`}
+                    gradient="linear-gradient(90deg, #1d4ed8 0%, #0284c7 100%)"
                 >
-                    <Box sx={{ width: '100%', height: 280 }}>
-                        <LineChart
-                            xAxis={[{ scaleType: 'point', data: ['شنبه', '۱شنبه', '۲شنبه', '۳شنبه', '۴شنبه', '۵شنبه', 'جمعه'] }]}
-                            series={[
-                                { data: [420, 580, 690, 650, 720, 480, 260], label: 'دانلود نقشه و مدارک', color: '#0a1128', curve: 'catmullRom' },
-                                { data: [850, 1120, 1340, 1280, 1410, 920, 510], label: 'ترافیک سامانه (نفر)', color: '#2563eb', curve: 'catmullRom', area: true },
-                            ]}
-                            height={270}
-                            margin={{ top: 25, bottom: 35, left: 40, right: 15 }}
-                        />
-                    </Box>
+                    {chartLoading ? (
+                        <Box sx={{ width: '100%', flex: 1, minHeight: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <CircularProgress size={32} />
+                        </Box>
+                    ) : (
+                        <Box sx={{ width: '100%', flex: 1, minHeight: 300 }}>
+                            <BarChart
+                                xAxis={[{
+                                    scaleType: 'band',
+                                    data: statusChart.labels.length ? statusChart.labels : ['—'],
+                                    height: 52,
+                                    tickLabelInterval: () => true,
+                                    tickLabelStyle: { fontSize: 12, angle: -90, textAnchor: 'end', fill: '#ffffff', stroke: '#0a1128', strokeWidth: 3, paintOrder: 'stroke', fontWeight: 700 },
+                                }]}
+                                yAxis={[statusYAxis]}
+                                series={[
+                                    {
+                                        data: statusChart.data.length ? statusChart.data : [0],
+                                        color: '#0284c7',
+                                        barLabel: (item) => Number(item.value).toLocaleString('fa-IR'),
+                                        barLabelPlacement: 'outside',
+                                    },
+                                ]}
+                                hideLegend
+                                borderRadius={5}
+                                grid={{ horizontal: true }}
+                                margin={{ top: 20, bottom: 0, left: 30, right: 12 }}
+                                slotProps={{
+                                    barLabel: {
+                                        style: { fill: '#0f172a', fontWeight: 700, fontSize: 13 },
+                                    },
+                                }}
+                                sx={{
+                                    '& .MuiBarChart-element': { fill: 'url(#kpiStatusGradient)' },
+                                    '& .MuiChartsGrid-line': { stroke: 'rgba(148, 163, 184, 0.25)' },
+                                }}
+                            />
+                        </Box>
+                    )}
                 </PremiumCard>
             </Box>
 
