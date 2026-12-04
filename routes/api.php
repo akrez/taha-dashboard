@@ -24,6 +24,7 @@ Route::post('/login', [AuthController::class, 'login']);
 
 Route::middleware('auth:api')->group(function () use ($permission, $superAdmin) {
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::put('/profile/password', [AuthController::class, 'changePassword']);
     Route::get('/visits', [VisitController::class, 'index'])->middleware($permission(PermissionEnum::VisitIndex));
 
     Route::prefix('slides')->middleware($permission(PermissionEnum::Slide))->controller(SlideController::class)->group(function () {
@@ -66,6 +67,8 @@ Route::middleware('auth:api')->group(function () use ($permission, $superAdmin) 
 
     Route::middleware($superAdmin)->group(function () {
         Route::post('/maintenance', MaintenanceController::class)->middleware('throttle:5,1');
+
+        Route::put('/users/{user}/password', [UserController::class, 'updatePassword']);
 
         Route::prefix('roles')->controller(RoleController::class)->group(function () {
             Route::get('/permissions', 'permissions');

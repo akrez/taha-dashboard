@@ -56,4 +56,24 @@ class AuthController extends Controller
 
         return response()->json(['message' => 'logged out']);
     }
+
+    public function changePassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $user = $request->user();
+
+        if (! Hash::check($data['current_password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => 'رمز عبور فعلی صحیح نیست.',
+            ]);
+        }
+
+        $user->update(['password' => $data['password']]);
+
+        return response()->json(['message' => 'رمز عبور با موفقیت تغییر کرد.']);
+    }
 }

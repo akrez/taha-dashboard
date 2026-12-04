@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import {
     Alert,
@@ -20,6 +20,7 @@ import {
     Menu,
     MenuItem,
     Toolbar,
+    Tooltip,
     Typography,
 } from '@mui/material';
 import {
@@ -31,6 +32,7 @@ import {
     Home as HomeIndexIcon,
     Link as LinkIcon,
     Login as LoginIcon,
+    LockReset as LockResetIcon,
     LogoutOutlined,
     Receipt as MyPayslipIcon,
     ReceiptLong as PayslipIcon,
@@ -42,6 +44,7 @@ import {
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { alpha } from '@mui/material/styles';
 import { can, getUser, hasRole, isAuthenticated, isSuperAdmin, logout } from '../auth';
+import ChangePasswordDialog from './ChangePasswordDialog';
 import Footer from './Footer';
 import LoginModal from './LoginModal';
 
@@ -77,12 +80,33 @@ export default function HomeIndex() {
     const [maintenanceOpen, setMaintenanceOpen] = useState(false);
     const [maintenanceRunning, setMaintenanceRunning] = useState(false);
     const [maintenanceFeedback, setMaintenanceFeedback] = useState(null);
+    const [passwordOpen, setPasswordOpen] = useState(false);
+    const appBarRef = useRef(null);
+    const [appBarHeight, setAppBarHeight] = useState(64);
 
     // Listen for auth-required events triggered by guards or expired sessions
     useEffect(() => {
         const handleAuthRequired = () => setLoginModalOpen(true);
         window.addEventListener('auth:login_required', handleAuthRequired);
         return () => window.removeEventListener('auth:login_required', handleAuthRequired);
+    }, []);
+
+    // ارتفاع واقعی هدر را اندازه می‌گیرد تا وقتی لینک‌ها به خط دوم می‌روند،
+    // محتوای صفحه زیر هدر پنهان نشود.
+    useEffect(() => {
+        const element = appBarRef.current;
+
+        if (!element || typeof ResizeObserver === 'undefined') {
+            return undefined;
+        }
+
+        const observer = new ResizeObserver(() => {
+            setAppBarHeight(element.offsetHeight);
+        });
+
+        observer.observe(element);
+
+        return () => observer.disconnect();
     }, []);
 
     const handleLoginClose = () => {
@@ -198,9 +222,17 @@ export default function HomeIndex() {
             <CssBaseline />
             <AppBar
                 position="fixed"
+                ref={appBarRef}
             >
-                <Toolbar sx={{ position: 'relative' }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Toolbar sx={{ gap: { xs: 0.5, sm: 1 }, minHeight: { xs: 60, sm: 68 } }}>
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 1,
+                            flexShrink: 0,
+                        }}
+                    >
                         {today && (
                             <Box
                                 sx={{
@@ -222,79 +254,110 @@ export default function HomeIndex() {
                     <Box
                         component="nav"
                         sx={{
-                            position: 'absolute',
-                            left: '50%',
-                            top: '50%',
-                            transform: 'translate(-50%, -50%)',
+                            flexGrow: 1,
+                            minWidth: 0,
                             display: 'flex',
-                            alignItems: 'center',
-                            gap: { xs: 0, sm: 0.5 },
+                            justifyContent: 'center',
                         }}
                     >
-                        {visibleNavItems.map((item) => (
-                            <Button
-                                key={item.key}
-                                component={NavLink}
-                                to={item.path}
-                                end={item.path === '/'}
-                                color="inherit"
-                                startIcon={item.icon}
-                                sx={{
-                                    minWidth: item.label ? { xs: 40, sm: 64 } : 40,
-                                    px: item.label ? { xs: 0.75, sm: 1.5 } : 1,
-                                    gap: item.label ? 1 : 0,
-                                    transition: 'all 0.2s ease',
-                                    '&.active': {
-                                        bgcolor: 'rgba(59, 130, 246, 0.22)',
-                                        color: '#93c5fd',
-                                        boxShadow: 'inset 0 -2px 0 #3b82f6',
-                                    },
-                                    '&:hover': {
-                                        bgcolor: 'rgba(255, 255, 255, 0.1)',
-                                    },
-                                    '& .MuiButton-startIcon': {
-                                        m: 0,
-                                    },
-                                }}
-                            >
-                                {item.label ? (
-                                    <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-                                        {item.label}
-                                    </Box>
-                                ) : null}
-                            </Button>
-                        ))}
-                        {isSuperAdmin() && (
-                            <Button
-                                color="inherit"
-                                onClick={handleMaintenanceOpen}
-                                startIcon={<MaintenanceIcon />}
-                                sx={{
-                                    minWidth: { xs: 40, sm: 64 },
-                                    px: { xs: 0.75, sm: 1.5 },
-                                    gap: 1,
-                                    transition: 'all 0.2s ease',
-                                    '&:hover': {
-                                        bgcolor: 'rgba(255, 255, 255, 0.1)',
-                                    },
-                                    '& .MuiButton-startIcon': {
-                                        m: 0,
-                                    },
-                                }}
-                            >
-                                <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-                                    نگهداری
-                                </Box>
-                            </Button>
-                        )}
+                        <Box
+                            sx={{
+                                display: 'flex',
+                                flexWrap: 'wrap',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: { xs: 0, sm: 0.25 },
+                                width: '100%',
+                                px: 0.5,
+                                py: 0.5,
+                            }}
+                        >
+                            {visibleNavItems.map((item) => (
+                                <Tooltip key={item.key} title={item.title || item.label} arrow>
+                                    <Button
+                                        component={NavLink}
+                                        to={item.path}
+                                        end={item.path === '/'}
+                                        color="inherit"
+                                        startIcon={item.icon}
+                                        sx={{
+                                            minWidth: item.label ? { xs: 40, sm: 56 } : 40,
+                                            px: item.label ? { xs: 0.75, sm: 1.25 } : 1,
+                                            gap: item.label ? 0.75 : 0,
+                                            flexShrink: 0,
+                                            whiteSpace: 'nowrap',
+                                            transition: 'all 0.2s ease',
+                                            '&.active': {
+                                                bgcolor: 'rgba(59, 130, 246, 0.22)',
+                                                color: '#93c5fd',
+                                                boxShadow: 'inset 0 -2px 0 #3b82f6',
+                                            },
+                                            '&:hover': {
+                                                bgcolor: 'rgba(255, 255, 255, 0.1)',
+                                            },
+                                            '& .MuiButton-startIcon': {
+                                                m: 0,
+                                            },
+                                        }}
+                                    >
+                                        {item.label ? (
+                                            <Box
+                                                component="span"
+                                                sx={{ display: { xs: 'none', sm: 'inline' }, whiteSpace: 'nowrap' }}
+                                            >
+                                                {item.label}
+                                            </Box>
+                                        ) : null}
+                                    </Button>
+                                </Tooltip>
+                            ))}
+                            {isSuperAdmin() && (
+                                <Tooltip title="نگهداری" arrow>
+                                    <Button
+                                        color="inherit"
+                                        onClick={handleMaintenanceOpen}
+                                        startIcon={<MaintenanceIcon />}
+                                        sx={{
+                                            minWidth: { xs: 40, sm: 56 },
+                                            px: { xs: 0.75, sm: 1.25 },
+                                            gap: 0.75,
+                                            flexShrink: 0,
+                                            whiteSpace: 'nowrap',
+                                            transition: 'all 0.2s ease',
+                                            '&:hover': {
+                                                bgcolor: 'rgba(255, 255, 255, 0.1)',
+                                            },
+                                            '& .MuiButton-startIcon': {
+                                                m: 0,
+                                            },
+                                        }}
+                                    >
+                                        <Box
+                                            component="span"
+                                            sx={{ display: { xs: 'none', sm: 'inline' }, whiteSpace: 'nowrap' }}
+                                        >
+                                            نگهداری
+                                        </Box>
+                                    </Button>
+                                </Tooltip>
+                            )}
+                        </Box>
                     </Box>
 
-                    <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 1,
+                            flexShrink: 0,
+                            justifyContent: 'flex-end',
+                        }}
+                    >
                         {user ? (
                             <>
                                 <Box
                                     sx={{
-                                        display: { xs: 'none', sm: 'flex' },
+                                        display: { xs: 'none', xl: 'flex' },
                                         flexDirection: 'column',
                                         alignItems: 'center',
                                         textAlign: 'center',
@@ -347,6 +410,17 @@ export default function HomeIndex() {
                                         </Box>
                                     </MenuItem>
                                     <Divider />
+                                    <MenuItem
+                                        onClick={() => {
+                                            handleMenuClose();
+                                            setPasswordOpen(true);
+                                        }}
+                                    >
+                                        <ListItemIcon>
+                                            <LockResetIcon fontSize="small" />
+                                        </ListItemIcon>
+                                        <ListItemText>تغییر رمز عبور</ListItemText>
+                                    </MenuItem>
                                     <MenuItem onClick={handleLogout}>
                                         <ListItemIcon>
                                             <LogoutOutlined fontSize="small" />
@@ -388,7 +462,7 @@ export default function HomeIndex() {
                     width: '100%',
                 }}
             >
-                <Toolbar />
+                <Box sx={{ height: appBarHeight, flexShrink: 0 }} />
                 <Box
                     sx={{
                         flexGrow: 1,
@@ -408,6 +482,12 @@ export default function HomeIndex() {
                 open={loginModalOpen}
                 onClose={handleLoginClose}
                 onSuccess={handleLoginSuccess}
+            />
+
+            <ChangePasswordDialog
+                open={passwordOpen}
+                onClose={() => setPasswordOpen(false)}
+                superAdmin={isSuperAdmin()}
             />
 
             <Dialog

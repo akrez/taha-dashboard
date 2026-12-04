@@ -64,4 +64,17 @@ class UserController extends Controller
             'data' => $stats,
         ]);
     }
+
+    public function updatePassword(Request $request, User $user): JsonResponse
+    {
+        $data = $request->validate([
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $user->update(['password' => $data['password']]);
+
+        return response()->json([
+            'message' => 'رمز عبور کاربر با موفقیت تغییر کرد.',
+        ]);
+    }
 }
