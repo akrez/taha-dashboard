@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Enums\ActivityStatusEnum;
+use App\Enums\CivilStatusEnum;
+use App\Enums\ContractTypeEnum;
 use App\Enums\ProjectGroupEnum;
 use App\Models\Employer;
 use App\Models\Project;
@@ -105,9 +107,50 @@ class ProjectService
         $projectsByStatus['labels'][] = 'خالی';
         $projectsByStatus['data'][] = (int) ($statusCounts[''] ?? 0);
 
+        // نمودار دایره‌ای ۱: تعداد پروژه‌ها به تفکیک وضعیت عمرانی (بدون در نظر گرفتن مقدارهای خالی)
+        $civilCounts = Project::query()
+            ->where('is_active', true)
+            ->selectRaw('is_civil, COUNT(*) as aggregate')
+            ->groupBy('is_civil')
+            ->pluck('aggregate', 'is_civil');
+
+        $projectsByCivil = ['labels' => [], 'data' => []];
+        foreach (CivilStatusEnum::cases() as $civilStatus) {
+            $projectsByCivil['labels'][] = $civilStatus->trans();
+            $projectsByCivil['data'][] = (int) ($civilCounts[$civilStatus->name] ?? 0);
+        }
+
+        // نمودار دایره‌ای ۲: نوع قراردادها
+        $contractCounts = Project::query()
+            ->where('is_active', true)
+            ->selectRaw('contract_type, COUNT(*) as aggregate')
+            ->groupBy('contract_type')
+            ->pluck('aggregate', 'contract_type');
+
+        $projectsByContract = ['labels' => [], 'data' => []];
+        foreach (ContractTypeEnum::cases() as $type) {
+            $projectsByContract['labels'][] = $type->trans();
+            $projectsByContract['data'][] = (int) ($contractCounts[$type->name] ?? 0);
+        }
+
+        // نمودار دایره‌ای ۳: جاری / غیرجاری
+        $activeTotal = Project::query()->where('is_active', true)->count();
+        $inProgress = Project::query()
+            ->where('is_active', true)
+            ->where('activity_status', ActivityStatusEnum::InProgress->name)
+            ->count();
+
+        $projectsByActivity = [
+            'labels' => [ActivityStatusEnum::InProgress->trans(), 'غیر جاری'],
+            'data' => [(int) $inProgress, (int) ($activeTotal - $inProgress)],
+        ];
+
         return [
             'projectsByGroup' => $projectsByGroup,
             'projectsByStatus' => $projectsByStatus,
+            'projectsByCivil' => $projectsByCivil,
+            'projectsByContract' => $projectsByContract,
+            'projectsByActivity' => $projectsByActivity,
         ];
     }
 }

@@ -1,5 +1,6 @@
 import {
     BarChart,
+    PieChart,
 } from '@mui/x-charts';
 import {
     AccessTime as AccessTimeIcon,
@@ -8,6 +9,7 @@ import {
     FiberManualRecord as LiveDotIcon,
     Insights as InsightsIcon,
     Link as LinkIcon,
+    PieChartOutlined as PieChartOutlineIcon,
 } from '@mui/icons-material';
 import {
     Box,
@@ -258,10 +260,45 @@ export default function DashboardIndex() {
 
     const groupChart = chartData?.projectsByGroup ?? { labels: [], data: [] };
     const statusChart = chartData?.projectsByStatus ?? { labels: [], data: [] };
+    const civilChart = chartData?.projectsByCivil ?? { labels: [], data: [] };
+    const contractChart = chartData?.projectsByContract ?? { labels: [], data: [] };
+    const activityChart = chartData?.projectsByActivity ?? { labels: [], data: [] };
     const groupTotal = groupChart.data.reduce((acc, value) => acc + Number(value || 0), 0);
     const statusTotal = statusChart.data.reduce((acc, value) => acc + Number(value || 0), 0);
     const groupYAxis = integerAxis(groupChart.data);
     const statusYAxis = integerAxis(statusChart.data);
+
+    // نمودارهای دایره‌ای سومین کارت: عنوان، داده‌ها، رنگ‌ها و مجموع
+    const pieCharts = [
+        {
+            key: 'civil',
+            title: 'وضعیت عمرانی',
+            chart: civilChart,
+            colors: ['#1d4ed8', '#93c5fd', '#60a5fa'],
+        },
+        {
+            key: 'contract',
+            title: 'نوع قراردادها',
+            chart: contractChart,
+            colors: ['#0284c7', '#38bdf8', '#7dd3fc'],
+        },
+        {
+            key: 'activity',
+            title: 'جاری / غیر جاری',
+            chart: activityChart,
+            colors: ['#059669', '#f59e0b'],
+        },
+    ].map((pie) => {
+        const data = pie.chart.labels.map((label, index) => ({
+            id: index,
+            label,
+            value: Number(pie.chart.data[index] || 0),
+        }));
+        const total = data.reduce((acc, item) => acc + item.value, 0);
+
+        return { ...pie, data, total };
+    });
+    const activeProjectsCount = pieCharts[0]?.total ?? 0;
 
     return (
         <>
@@ -432,18 +469,19 @@ export default function DashboardIndex() {
                     gradient="linear-gradient(90deg, #0a1128 0%, #1d4ed8 100%)"
                 >
                     {chartLoading ? (
-                        <Box sx={{ width: '100%', flex: 1, minHeight: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Box sx={{ width: '100%', height: 330, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             <CircularProgress size={32} />
                         </Box>
                     ) : (
-                        <Box sx={{ width: '100%', flex: 1, minHeight: 300 }}>
+                        <Box sx={{ width: '100%', height: 330 }}>
                             <BarChart
+                                height={330}
                                 xAxis={[{
                                     scaleType: 'band',
                                     data: groupChart.labels.length ? groupChart.labels : ['—'],
-                                    height: 52,
+                                    height: 112,
                                     tickLabelInterval: () => true,
-                                    tickLabelStyle: { fontSize: 12, angle: -90, textAnchor: 'end', fill: '#ffffff', stroke: '#0a1128', strokeWidth: 3, paintOrder: 'stroke', fontWeight: 700 },
+                                    tickLabelStyle: { fontSize: 11, angle: -90, textAnchor: 'start', fill: '#ffffff', stroke: '#0a1128', strokeWidth: 3, paintOrder: 'stroke', strokeLinejoin: 'round', fontWeight: 800 },
                                 }]}
                                 yAxis={[groupYAxis]}
                                 series={[
@@ -481,18 +519,19 @@ export default function DashboardIndex() {
                     gradient="linear-gradient(90deg, #1d4ed8 0%, #0284c7 100%)"
                 >
                     {chartLoading ? (
-                        <Box sx={{ width: '100%', flex: 1, minHeight: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Box sx={{ width: '100%', height: 330, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             <CircularProgress size={32} />
                         </Box>
                     ) : (
-                        <Box sx={{ width: '100%', flex: 1, minHeight: 300 }}>
+                        <Box sx={{ width: '100%', height: 330 }}>
                             <BarChart
+                                height={330}
                                 xAxis={[{
                                     scaleType: 'band',
                                     data: statusChart.labels.length ? statusChart.labels : ['—'],
-                                    height: 52,
+                                    height: 112,
                                     tickLabelInterval: () => true,
-                                    tickLabelStyle: { fontSize: 12, angle: -90, textAnchor: 'end', fill: '#ffffff', stroke: '#0a1128', strokeWidth: 3, paintOrder: 'stroke', fontWeight: 700 },
+                                    tickLabelStyle: { fontSize: 11, angle: -90, textAnchor: 'start', fill: '#ffffff', stroke: '#0a1128', strokeWidth: 3, paintOrder: 'stroke', strokeLinejoin: 'round', fontWeight: 800 },
                                 }]}
                                 yAxis={[statusYAxis]}
                                 series={[
@@ -517,6 +556,116 @@ export default function DashboardIndex() {
                                     '& .MuiChartsGrid-line': { stroke: 'rgba(148, 163, 184, 0.25)' },
                                 }}
                             />
+                        </Box>
+                    )}
+                </PremiumCard>
+
+                {/* کارت سوم: سه نمودار دایره‌ای (درصد) */}
+                <PremiumCard
+                    title="وضعیت قراردادها"
+                    subtitle="نسبت پروژه‌های فعال از سه منظر"
+                    icon={<PieChartOutlineIcon fontSize="small" />}
+                    badge={`${Number(activeProjectsCount).toLocaleString('fa-IR')} پروژه`}
+                    gradient="linear-gradient(90deg, #0284c7 0%, #0ea5e9 100%)"
+                >
+                    {chartLoading ? (
+                        <Box sx={{ width: '100%', height: 330, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <CircularProgress size={32} />
+                        </Box>
+                    ) : (
+                        <Box
+                            sx={{
+                                width: '100%',
+                                height: 330,
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                                gap: 1,
+                                alignItems: 'stretch',
+                            }}
+                        >
+                            {pieCharts.map((pie) => (
+                                <Box
+                                    key={pie.key}
+                                    sx={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        height: '100%',
+                                        minWidth: 0,
+                                    }}
+                                >
+                                    <Typography
+                                        variant="caption"
+                                        sx={{
+                                            color: '#0f172a',
+                                            fontWeight: 700,
+                                            fontSize: '0.72rem',
+                                            textAlign: 'center',
+                                            mb: 0.5,
+                                        }}
+                                    >
+                                        {pie.title}
+                                    </Typography>
+
+                                    <Box sx={{ width: '100%', height: 180 }}>
+                                        <PieChart
+                                            series={[{
+                                                data: pie.data,
+                                                innerRadius: '45%',
+                                                outerRadius: '88%',
+                                                paddingAngle: 2,
+                                                cornerRadius: 4,
+                                                arcLabel: (item) =>
+                                                    pie.total ? `${Math.round((item.value / pie.total) * 100)}%` : '',
+                                                arcLabelMinAngle: 28,
+                                            }]}
+                                            colors={pie.colors}
+                                            hideLegend
+                                            height={180}
+                                            margin={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                                            slotProps={{
+                                                arcLabel: {
+                                                    style: { fontSize: 12, fontWeight: 800, fill: '#ffffff' },
+                                                },
+                                            }}
+                                        />
+                                    </Box>
+
+                                    <Box
+                                        sx={{
+                                            display: 'flex',
+                                            flexWrap: 'wrap',
+                                            gap: 0.5,
+                                            justifyContent: 'center',
+                                            mt: 0.5,
+                                        }}
+                                    >
+                                        {pie.data.map((item, index) => (
+                                            <Box
+                                                key={item.id}
+                                                sx={{ display: 'flex', alignItems: 'center', gap: 0.4 }}
+                                            >
+                                                <Box
+                                                    sx={{
+                                                        width: 8,
+                                                        height: 8,
+                                                        borderRadius: '50%',
+                                                        bgcolor: pie.colors[index % pie.colors.length],
+                                                        flexShrink: 0,
+                                                    }}
+                                                />
+                                                <Typography
+                                                    variant="caption"
+                                                    sx={{ fontSize: '0.64rem', color: '#334155', whiteSpace: 'nowrap' }}
+                                                >
+                                                    {item.label} ({pie.total ? Math.round((item.value / pie.total) * 100) : 0}٪)
+                                                </Typography>
+                                            </Box>
+                                        ))}
+                                    </Box>
+                                </Box>
+                            ))}
                         </Box>
                     )}
                 </PremiumCard>
