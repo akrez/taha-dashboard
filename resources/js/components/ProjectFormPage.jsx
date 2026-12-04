@@ -131,6 +131,21 @@ const TABS = [
 ];
 
 /**
+ * فیلدهایی که فعلاً اضافه هستند و به‌جای حذف، فقط مخفی می‌شوند تا بعداً
+ * به‌سادگی برگردند. مقدارشان هنگام ذخیره همچنان ارسال می‌شود.
+ */
+const HIDDEN_FIELDS = {
+    plan_code: true,
+    extended_contract_duration: true,
+    extended_contract_end_date: true,
+};
+
+/**
+ * تب‌هایی که فعلاً مخفی می‌شوند (index در آرایهٔ TABS).
+ */
+const HIDDEN_TABS = new Set([2, 4]);
+
+/**
  * فیلدهای اجباری فرم و تبی که در آن قرار دارند.
  */
 const REQUIRED_FIELDS = {
@@ -188,6 +203,9 @@ export default function ProjectFormPage() {
     const [touched, setTouched] = useState({});
     const [submitAttempted, setSubmitAttempted] = useState(false);
 
+    // کارفرمای غیرفعالِ تخصیص‌یافته به پروژه از فهرست حذف نمی‌شود تا هنگام ویرایش پاک نشود.
+    const [assignedEmployer, setAssignedEmployer] = useState(null);
+
     useEffect(() => {
         let cancelled = false;
 
@@ -231,6 +249,8 @@ export default function ProjectFormPage() {
                         ),
                         employer_id: project.employer_id != null ? String(project.employer_id) : '',
                     });
+
+                    setAssignedEmployer(project.employer ?? null);
                 } else {
                     setForm({
                         ...emptyForm,
@@ -266,6 +286,16 @@ export default function ProjectFormPage() {
     const setDateField = (field) => (value) => {
         setForm((current) => ({ ...current, [field]: value }));
     };
+
+    // کارفرمای تخصیص‌یافته حتی اگر غیرفعال شده باشد در فهرست می‌ماند.
+    const employerChoices = [...options.employers];
+
+    if (
+        assignedEmployer
+        && !employerChoices.some((employer) => employer.id === assignedEmployer.id)
+    ) {
+        employerChoices.push(assignedEmployer);
+    }
 
     const markTouched = (field) => () => {
         setTouched((current) => ({ ...current, [field]: true }));
@@ -422,9 +452,12 @@ export default function ProjectFormPage() {
                             '& .MuiTabs-scroller': { overflowY: 'hidden' },
                         }}
                     >
-                        {TABS.map((label) => (
+                        {TABS.map((label, index) => ({ label, index }))
+                            .filter(({ index }) => !HIDDEN_TABS.has(index))
+                            .map(({ label, index }) => (
                             <Tab
                                 key={label}
+                                value={index}
                                 label={label}
                                 disableRipple
                                 sx={{
@@ -495,6 +528,7 @@ export default function ProjectFormPage() {
                                     slotProps={{ htmlInput: { maxLength: 20 } }}
                                 />
                             </FieldCell>
+                            {!HIDDEN_FIELDS.plan_code && (
                             <FieldCell span={7} minWidth={100}>
                                 <TextField
                                     size="small"
@@ -505,6 +539,7 @@ export default function ProjectFormPage() {
                                     slotProps={{ htmlInput: { maxLength: 15 } }}
                                 />
                             </FieldCell>
+                            )}
                             <FieldCell span={19} minWidth={170}>
                                 <TextField
                                     size="small"
@@ -562,6 +597,37 @@ export default function ProjectFormPage() {
                                     value={form.county}
                                     onChange={setField('county')}
                                     slotProps={{ htmlInput: { maxLength: 15 } }}
+                                />
+                            </FieldCell>
+                        </FormRow>
+
+                        <FormRow>
+                            <FieldCell span={30} minWidth={170}>
+                                <TextField
+                                    size="small"
+                                    fullWidth
+                                    select
+                                    label="کارفرما"
+                                    value={form.employer_id}
+                                    onChange={setField('employer_id')}
+                                >
+                                    <MenuItem value="">بدون کارفرما</MenuItem>
+                                    {employerChoices.map((employer) => (
+                                        <MenuItem key={employer.id} value={String(employer.id)}>
+                                            {employer.name}
+                                            {employer.is_active === false ? ' (غیرفعال)' : ''}
+                                        </MenuItem>
+                                    ))}
+                                </TextField>
+                            </FieldCell>
+                            <FieldCell span={70} minWidth={240}>
+                                <TextField
+                                    size="small"
+                                    fullWidth
+                                    label="آدرس محل اجرای پروژه"
+                                    value={form.workshop_address}
+                                    onChange={setField('workshop_address')}
+                                    slotProps={{ htmlInput: { maxLength: 255 } }}
                                 />
                             </FieldCell>
                         </FormRow>
@@ -630,6 +696,17 @@ export default function ProjectFormPage() {
 
                     <Box role="tabpanel" sx={{ display: tab === 3 ? 'block' : 'none', mt: 1 }}>
                         <FormRow>
+                            <FieldCell span={13} minWidth={150}>
+                                <TextField
+                                    size="small"
+                                    fullWidth
+                                    label="مدت اولیه قرارداد به ماه"
+                                    type="number"
+                                    value={form.initial_contract_duration}
+                                    onChange={setField('initial_contract_duration')}
+                                    slotProps={{ htmlInput: { step: '1', min: 0, max: 65535 } }}
+                                />
+                            </FieldCell>
                             <FieldCell span={12} minWidth={150}>
                                 <JalaliDatePicker
                                     label="تاریخ انعقاد قرارداد"
@@ -651,17 +728,6 @@ export default function ProjectFormPage() {
                                     onChange={setDateField('project_start_date')}
                                 />
                             </FieldCell>
-                            <FieldCell span={13} minWidth={150}>
-                                <TextField
-                                    size="small"
-                                    fullWidth
-                                    label="مدت اولیه قرارداد به ماه"
-                                    type="number"
-                                    value={form.initial_contract_duration}
-                                    onChange={setField('initial_contract_duration')}
-                                    slotProps={{ htmlInput: { step: '1', min: 0, max: 65535 } }}
-                                />
-                            </FieldCell>
                             <FieldCell span={10} minWidth={150}>
                                 <JalaliDatePicker
                                     label="تاریخ خاتمه قرارداد"
@@ -669,6 +735,7 @@ export default function ProjectFormPage() {
                                     onChange={setDateField('contract_end_date')}
                                 />
                             </FieldCell>
+                            {!HIDDEN_FIELDS.extended_contract_duration && (
                             <FieldCell span={15} minWidth={160}>
                                 <TextField
                                     size="small"
@@ -680,6 +747,8 @@ export default function ProjectFormPage() {
                                     slotProps={{ htmlInput: { step: '1', min: 0, max: 999 } }}
                                 />
                             </FieldCell>
+                            )}
+                            {!HIDDEN_FIELDS.extended_contract_end_date && (
                             <FieldCell span={12} minWidth={170}>
                                 <JalaliDatePicker
                                     label="تاریخ خاتمه پس از تمدید"
@@ -687,6 +756,7 @@ export default function ProjectFormPage() {
                                     onChange={setDateField('extended_contract_end_date')}
                                 />
                             </FieldCell>
+                            )}
                             <FieldCell span={12} minWidth={170}>
                                 <JalaliDatePicker
                                     label="تاریخ خاتمه با الحاقیه"
