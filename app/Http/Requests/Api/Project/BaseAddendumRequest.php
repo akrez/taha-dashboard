@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Api\Project;
 
+use App\Enums\CurrencyUnitEnum;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 abstract class BaseAddendumRequest extends FormRequest
 {
@@ -45,6 +47,11 @@ abstract class BaseAddendumRequest extends FormRequest
             'amount_rials' => $this->amountRules(),
 
             'amount_currency' => $this->amountRules(),
+
+            'currency_unit' => [
+                'nullable',
+                Rule::in(CurrencyUnitEnum::names()),
+            ],
         ];
     }
 
@@ -58,6 +65,7 @@ abstract class BaseAddendumRequest extends FormRequest
             'duration' => 'مدت الحاقیه (ماه)',
             'amount_rials' => 'مبلغ الحاقیه (ریال)',
             'amount_currency' => 'مبلغ الحاقیه (ارزی)',
+            'currency_unit' => 'واحد ارزی',
         ];
     }
 }

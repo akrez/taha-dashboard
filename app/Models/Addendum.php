@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CurrencyUnitEnum;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -14,6 +15,7 @@ class Addendum extends Model
         'duration',
         'amount_rials',
         'amount_currency',
+        'currency_unit',
     ];
 
     /**
@@ -26,6 +28,7 @@ class Addendum extends Model
             'duration' => 'integer',
             'amount_rials' => 'integer',
             'amount_currency' => 'integer',
+            'currency_unit' => CurrencyUnitEnum::class,
         ];
     }
 

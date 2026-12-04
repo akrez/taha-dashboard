@@ -7,6 +7,7 @@ import {
     CardContent,
     CircularProgress,
     IconButton,
+    MenuItem,
     Stack,
     Table,
     TableBody,
@@ -45,12 +46,21 @@ function apiError(error, fallback = 'خطایی رخ داد.') {
     return error.response?.data?.message ?? fallback;
 }
 
+function formatMoney(value) {
+    if (value === null || value === undefined || value === '') {
+        return '—';
+    }
+
+    return Number(value).toLocaleString('fa-IR');
+}
+
 function toPayload(row) {
     return {
         number: row.number === '' ? null : Number(row.number),
         duration: row.duration === '' ? null : Number(row.duration),
         amount_rials: row.amount_rials === '' ? null : Number(row.amount_rials),
         amount_currency: row.amount_currency === '' ? null : Number(row.amount_currency),
+        currency_unit: row.currency_unit === '' ? null : row.currency_unit,
     };
 }
 
@@ -60,6 +70,7 @@ export default function ProjectAddendaPage() {
 
     const [project, setProject] = useState(null);
     const [rows, setRows] = useState([]);
+    const [currencyUnits, setCurrencyUnits] = useState([]);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
     const [savingKey, setSavingKey] = useState(null);
@@ -78,12 +89,14 @@ export default function ProjectAddendaPage() {
         setLoadError('');
 
         try {
-            const [projectRes, addendaRes] = await Promise.all([
+            const [projectRes, addendaRes, optionsRes] = await Promise.all([
                 axios.get(`/api/projects/${id}`),
                 axios.get(`/api/projects/${id}/addenda`),
+                axios.get('/api/projects/options'),
             ]);
 
             setProject(projectRes.data.data ?? projectRes.data);
+            setCurrencyUnits(optionsRes.data.currency_units ?? []);
             setRows(
                 (addendaRes.data.data ?? []).map((addendum) => ({
                     ...addendum,
@@ -124,6 +137,7 @@ export default function ProjectAddendaPage() {
                     duration: '',
                     amount_rials: '',
                     amount_currency: '',
+                    currency_unit: '',
                     error: '',
                 },
             ];
@@ -191,6 +205,31 @@ export default function ProjectAddendaPage() {
         }
     };
 
+    const totalRials = (Number(project?.aggregate_amount_rials) || 0)
+        + rows.reduce((sum, row) => sum + (Number(row.amount_rials) || 0), 0);
+
+    const currencyTotals = (() => {
+        const totals = {};
+
+        const add = (unit, amount) => {
+            if (!unit || amount === '' || amount === null || amount === undefined) {
+                return;
+            }
+
+            totals[unit] = (totals[unit] || 0) + Number(amount);
+        };
+
+        if (project?.currency_unit) {
+            add(project.currency_unit, project.aggregate_amount_currency);
+        }
+
+        rows.forEach((row) => add(row.currency_unit, row.amount_currency));
+
+        return currencyUnits
+            .filter((unit) => totals[unit.name])
+            .map((unit) => ({ ...unit, total: totals[unit.name] }));
+    })();
+
     if (loading) {
         return (
             <Card>
@@ -234,6 +273,7 @@ export default function ProjectAddendaPage() {
                                 <TableCell sx={{ width: 140, whiteSpace: 'nowrap' }}>مدت الحاقیه (ماه)</TableCell>
                                 <TableCell sx={{ width: 210, whiteSpace: 'nowrap' }}>مبلغ الحاقیه (ریال)</TableCell>
                                 <TableCell sx={{ width: 210, whiteSpace: 'nowrap' }}>مبلغ الحاقیه (ارزی)</TableCell>
+                                <TableCell sx={{ width: 140, whiteSpace: 'nowrap' }}>واحد ارزی</TableCell>
                                 <TableCell />
                                 <TableCell sx={{ width: 96 }} align="center">
                                     <Tooltip title="افزودن الحاقیه">
@@ -252,7 +292,7 @@ export default function ProjectAddendaPage() {
                         <TableBody>
                             {rows.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={6} align="center">
+                                    <TableCell colSpan={7} align="center">
                                         هنوز الحاقیه‌ای ثبت نشده است. با دکمه + در ستون عملیات یک ردیف اضافه کنید.
                                     </TableCell>
                                 </TableRow>
@@ -296,6 +336,20 @@ export default function ProjectAddendaPage() {
                                             onChange={updateMoneyRow(row._key, 'amount_currency')}
                                         />
                                     </TableCell>
+                                    <TableCell sx={{ width: 140 }}>
+                                        <TextField
+                                            size="small"
+                                            fullWidth
+                                            select
+                                            value={row.currency_unit}
+                                            onChange={updateRow(row._key, 'currency_unit')}
+                                        >
+                                            <MenuItem value="">انتخاب نشده</MenuItem>
+                                            {currencyUnits.map((unit) => (
+                                                <MenuItem key={unit.name} value={unit.name}>{unit.trans}</MenuItem>
+                                            ))}
+                                        </TextField>
+                                    </TableCell>
                                     <TableCell />
                                     <TableCell align="center">
                                         <Stack direction="row" spacing={0.5} justifyContent="center">
@@ -334,7 +388,7 @@ export default function ProjectAddendaPage() {
 
                             {rows.filter((row) => row.error).map((row) => (
                                 <TableRow key={`${row._key}-error`}>
-                                    <TableCell colSpan={6} sx={{ border: 0, py: 0.5 }}>
+                                    <TableCell colSpan={7} sx={{ border: 0, py: 0.5 }}>
                                         <Alert severity="error" onClose={() => setRowError(row._key, '')}>
                                             {row.error}
                                         </Alert>
@@ -344,6 +398,29 @@ export default function ProjectAddendaPage() {
                         </TableBody>
                     </Table>
                 </TableContainer>
+
+                <Box
+                    sx={{
+                        mt: 2,
+                        p: 2,
+                        borderRadius: 2,
+                        bgcolor: 'grey.50',
+                        border: '1px solid',
+                        borderColor: 'divider',
+                    }}
+                >
+                    <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                        جمع کل
+                    </Typography>
+                    <Typography variant="body2" fontWeight={600}>
+                        ریال: {formatMoney(totalRials)}
+                    </Typography>
+                    {currencyTotals.map((item) => (
+                        <Typography key={item.name} variant="body2" color="text.secondary">
+                            {item.trans}: {formatMoney(item.total)}
+                        </Typography>
+                    ))}
+                </Box>
             </CardContent>
         </Card>
     );

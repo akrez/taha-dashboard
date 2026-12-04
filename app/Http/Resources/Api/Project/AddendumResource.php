@@ -19,6 +19,7 @@ class AddendumResource extends JsonResource
             'duration' => $this->duration,
             'amount_rials' => $this->amount_rials,
             'amount_currency' => $this->amount_currency,
+            'currency_unit' => $this->currency_unit?->name,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

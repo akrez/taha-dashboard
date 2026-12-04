@@ -14,7 +14,7 @@ class ProjectService
     public function index(): Collection
     {
         return Project::query()
-            ->with('employer')
+            ->with(['employer', 'addenda'])
             ->orderBy('project_name')
             ->orderBy('id')
             ->get();

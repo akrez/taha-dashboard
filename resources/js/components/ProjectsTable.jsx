@@ -45,6 +45,14 @@ function apiError(error, fallback = 'خطایی رخ داد.') {
     return error.response?.data?.message ?? fallback;
 }
 
+function formatMoney(value) {
+    if (value === null || value === undefined || value === '') {
+        return '—';
+    }
+
+    return Number(value).toLocaleString('fa-IR');
+}
+
 export default function ProjectsTable() {
     const navigate = useNavigate();
     const [projects, setProjects] = useState([]);
@@ -127,6 +135,7 @@ export default function ProjectsTable() {
                                 <TableCell>نام پروژه</TableCell>
                                 <TableCell>کد داخلی سپهر</TableCell>
                                 <TableCell>شماره قرارداد</TableCell>
+                                <TableCell>مبلغ قرارداد به اضافه الحاقیه‌ها</TableCell>
                                 <TableCell>کارفرما</TableCell>
                                 <TableCell>وضعیت پروژه در سیستم</TableCell>
                                 <TableCell>عملیات</TableCell>
@@ -135,7 +144,7 @@ export default function ProjectsTable() {
                         <TableBody>
                             {loading ? (
                                 <TableRow>
-                                    <TableCell colSpan={6}>
+                                    <TableCell colSpan={7}>
                                         <CircularProgress size={24} sx={{ my: 2 }} />
                                     </TableCell>
                                 </TableRow>
@@ -149,6 +158,24 @@ export default function ProjectsTable() {
                                         </TableCell>
                                         <TableCell>{project.internal_code}</TableCell>
                                         <TableCell>{project.contract_number}</TableCell>
+                                        <TableCell>
+                                            <Typography variant="body2" fontWeight={600}>
+                                                {formatMoney(project.total_amount_rials)} ریال
+                                            </Typography>
+                                            {project.currency_totals?.length > 0 && (
+                                                <Stack spacing={0.25} sx={{ mt: 0.5 }}>
+                                                    {project.currency_totals.map((item) => (
+                                                        <Typography
+                                                            key={item.name}
+                                                            variant="caption"
+                                                            color="text.secondary"
+                                                        >
+                                                            {item.trans}: {formatMoney(item.total)}
+                                                        </Typography>
+                                                    ))}
+                                                </Stack>
+                                            )}
+                                        </TableCell>
                                         <TableCell>
                                             {project.employer?.name || '—'}
                                             {project.employer?.is_active === false && (
@@ -212,7 +239,7 @@ export default function ProjectsTable() {
                             )}
                             {!loading && projects.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={6}>
+                                    <TableCell colSpan={7}>
                                         پروژه‌ای یافت نشد
                                     </TableCell>
                                 </TableRow>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Enums\ActivityStatusEnum;
 use App\Enums\CivilStatusEnum;
 use App\Enums\ContractTypeEnum;
+use App\Enums\CurrencyUnitEnum;
 use App\Enums\ProjectGroupEnum;
 use App\Enums\ProjectTypeEnum;
 use App\Enums\ProvinceEnum;
@@ -40,13 +41,14 @@ class ProjectController extends Controller
             'project_types' => ProjectTypeEnum::collection(),
             'contract_types' => ContractTypeEnum::collection(),
             'project_groups' => ProjectGroupEnum::collection(),
+            'currency_units' => CurrencyUnitEnum::collection(),
             'provinces' => ProvinceEnum::collection(),
         ]);
     }
 
     public function show(Project $project): ProjectResource
     {
-        return new ProjectResource($project->load('employer'));
+        return new ProjectResource($project->load(['employer', 'addenda']));
     }
 
     public function store(StoreProjectRequest $request, ProjectService $projects): JsonResponse

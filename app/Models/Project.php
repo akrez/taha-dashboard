@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ActivityStatusEnum;
 use App\Enums\CivilStatusEnum;
 use App\Enums\ContractTypeEnum;
+use App\Enums\CurrencyUnitEnum;
 use App\Enums\ProjectGroupEnum;
 use App\Enums\ProjectTypeEnum;
 use App\Enums\ProvinceEnum;
@@ -54,6 +55,7 @@ class Project extends Model
         'contract_end_date',
         'extended_contract_duration',
         'extended_contract_end_date',
+        'contract_end_date_with_addendum',
 
         // ابعاد و شاخص پروژه
         'project_dimension',
@@ -112,6 +114,7 @@ class Project extends Model
             'project_type' => ProjectTypeEnum::class,
             'project_group' => ProjectGroupEnum::class,
             'contract_type' => ContractTypeEnum::class,
+            'currency_unit' => CurrencyUnitEnum::class,
             'activity_status' => ActivityStatusEnum::class,
             'province' => ProvinceEnum::class,
         ];

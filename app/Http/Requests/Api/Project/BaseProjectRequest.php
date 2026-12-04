@@ -5,6 +5,7 @@ namespace App\Http\Requests\Api\Project;
 use App\Enums\ActivityStatusEnum;
 use App\Enums\CivilStatusEnum;
 use App\Enums\ContractTypeEnum;
+use App\Enums\CurrencyUnitEnum;
 use App\Enums\ProjectGroupEnum;
 use App\Enums\ProjectTypeEnum;
 use App\Enums\ProvinceEnum;
@@ -25,6 +26,7 @@ abstract class BaseProjectRequest extends FormRequest
         'project_start_date',
         'contract_end_date',
         'extended_contract_end_date',
+        'contract_end_date_with_addendum',
     ];
 
     /**
@@ -120,7 +122,10 @@ abstract class BaseProjectRequest extends FormRequest
 
             'aggregate_amount_currency' => $this->amountRules(),
 
-            'currency_unit' => ['nullable', 'string', 'max:10'],
+            'currency_unit' => [
+                'nullable',
+                Rule::in(CurrencyUnitEnum::names()),
+            ],
 
             'remaining_amount' => $this->amountRules(),
 
@@ -152,6 +157,8 @@ abstract class BaseProjectRequest extends FormRequest
                 'nullable',
                 new JalaliDate('contract_end_date', 'تاریخ پایان'),
             ],
+
+            'contract_end_date_with_addendum' => ['nullable', new JalaliDate],
 
             // ابعاد و شاخص پروژه
             'project_dimension' => [
@@ -250,13 +257,14 @@ abstract class BaseProjectRequest extends FormRequest
             'contract_date' => 'تاریخ انعقاد قرارداد',
             'notification_date' => 'تاریخ ابلاغ قرارداد',
             'project_start_date' => 'تاریخ شروع پروژه',
-            'initial_contract_duration' => 'مدت پیمان اولیه به ماه',
-            'contract_end_date' => 'تاریخ خاتمه پیمان',
-            'extended_contract_duration' => 'مدت پیمان تمدید شده به ماه',
+            'initial_contract_duration' => 'مدت اولیه قرارداد به ماه',
+            'contract_end_date' => 'تاریخ خاتمه قرارداد',
+            'extended_contract_duration' => 'مدت قرارداد تمدید شده به ماه',
             'extended_contract_end_date' => 'تاریخ خاتمه پس از تمدید',
+            'contract_end_date_with_addendum' => 'تاریخ خاتمه با الحاقیه',
 
             // اطلاعات فنی پروژه
-            'contract_type' => 'نوع پیمان',
+            'contract_type' => 'نوع قرارداد',
             'acquisition_method' => 'نحوه اخذ',
             'status_code' => 'شناسه وضعیت',
             'base_index' => 'شاخص مبنا',

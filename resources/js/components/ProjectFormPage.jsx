@@ -69,6 +69,7 @@ const emptyForm = {
     contract_end_date: '',
     extended_contract_duration: '',
     extended_contract_end_date: '',
+    contract_end_date_with_addendum: '',
 
     // ابعاد و شاخص
     project_dimension: '',
@@ -116,17 +117,17 @@ const emptyOptions = {
     project_types: [],
     contract_types: [],
     project_groups: [],
+    currency_units: [],
     provinces: [],
 };
 
 const TABS = [
-    'مشخصات کلی قراردادی',
-    'اطلاعات ریالی پروژه',
+    'مشخصات کلی قرارداد',
+    'اطلاعات مالی پروژه',
     'مبلغ قرارداد براساس آخرین الحاقیه',
     'اطلاعات زمانی پروژه',
     'اطلاعات فنی پروژه',
-    'ذینفعان پروژه',
-    'سایر',
+    'وضعیت و طبقه‌بندی پروژه',
 ];
 
 /**
@@ -136,7 +137,7 @@ const REQUIRED_FIELDS = {
     project_name: { tab: 0, label: 'پروژه' },
     internal_code: { tab: 0, label: 'کد داخلی سپهر' },
     contract_number: { tab: 0, label: 'شماره قرارداد' },
-    activity_status: { tab: 6, label: 'وضعیت فعالیت قرارداد' },
+    activity_status: { tab: 5, label: 'وضعیت فعالیت قرارداد' },
 };
 
 const isEmpty = (value) => value === '' || value === null || value === undefined;
@@ -187,10 +188,6 @@ export default function ProjectFormPage() {
     const [touched, setTouched] = useState({});
     const [submitAttempted, setSubmitAttempted] = useState(false);
 
-    // Inactive employers are hidden from the dropdown, but keep the employer
-    // currently assigned to the project so editing does not clear it.
-    const [assignedEmployer, setAssignedEmployer] = useState(null);
-
     useEffect(() => {
         let cancelled = false;
 
@@ -218,6 +215,7 @@ export default function ProjectFormPage() {
                     project_types: optionsRes.data.project_types ?? [],
                     contract_types: optionsRes.data.contract_types ?? [],
                     project_groups: optionsRes.data.project_groups ?? [],
+                    currency_units: optionsRes.data.currency_units ?? [],
                     provinces: optionsRes.data.provinces ?? [],
                 });
 
@@ -233,7 +231,6 @@ export default function ProjectFormPage() {
                         ),
                         employer_id: project.employer_id != null ? String(project.employer_id) : '',
                     });
-                    setAssignedEmployer(project.employer ?? null);
                 } else {
                     setForm({
                         ...emptyForm,
@@ -328,15 +325,6 @@ export default function ProjectFormPage() {
             setSaving(false);
         }
     };
-
-    const employerChoices = [...options.employers];
-
-    if (
-        assignedEmployer
-        && !employerChoices.some((employer) => employer.id === assignedEmployer.id)
-    ) {
-        employerChoices.push(assignedEmployer);
-    }
 
     if (loading) {
         return (
@@ -517,26 +505,6 @@ export default function ProjectFormPage() {
                                     slotProps={{ htmlInput: { maxLength: 15 } }}
                                 />
                             </FieldCell>
-                            <FieldCell span={27} minWidth={160}>
-                                <TextField
-                                    size="small"
-                                    fullWidth
-                                    label="رشته"
-                                    value={form.field}
-                                    onChange={setField('field')}
-                                    slotProps={{ htmlInput: { maxLength: 10 } }}
-                                />
-                            </FieldCell>
-                            <FieldCell span={22} minWidth={150}>
-                                <TextField
-                                    size="small"
-                                    fullWidth
-                                    label="گرایش"
-                                    value={form.specialization}
-                                    onChange={setField('specialization')}
-                                    slotProps={{ htmlInput: { maxLength: 20 } }}
-                                />
-                            </FieldCell>
                             <FieldCell span={19} minWidth={170}>
                                 <TextField
                                     size="small"
@@ -596,16 +564,6 @@ export default function ProjectFormPage() {
                                     slotProps={{ htmlInput: { maxLength: 15 } }}
                                 />
                             </FieldCell>
-                            <FieldCell span={8} minWidth={100}>
-                                <TextField
-                                    size="small"
-                                    fullWidth
-                                    label="ماهیت"
-                                    value={form.nature}
-                                    onChange={setField('nature')}
-                                    slotProps={{ htmlInput: { maxLength: 10 } }}
-                                />
-                            </FieldCell>
                         </FormRow>
                     </Box>
 
@@ -633,20 +591,16 @@ export default function ProjectFormPage() {
                                 <TextField
                                     size="small"
                                     fullWidth
+                                    select
                                     label="واحد ارزی"
                                     value={form.currency_unit}
                                     onChange={setField('currency_unit')}
-                                    slotProps={{ htmlInput: { maxLength: 10 } }}
-                                />
-                            </FieldCell>
-                            <FieldCell span={18} minWidth={180}>
-                                <MoneyField
-                                    size="small"
-                                    fullWidth
-                                    label="مبلغ مانده"
-                                    value={form.remaining_amount}
-                                    onChange={setMoneyField('remaining_amount')}
-                                />
+                                >
+                                    <MenuItem value="">انتخاب نشده</MenuItem>
+                                    {options.currency_units.map((unit) => (
+                                        <MenuItem key={unit.name} value={unit.name}>{unit.trans}</MenuItem>
+                                    ))}
+                                </TextField>
                             </FieldCell>
                         </FormRow>
                     </Box>
@@ -701,7 +655,7 @@ export default function ProjectFormPage() {
                                 <TextField
                                     size="small"
                                     fullWidth
-                                    label="مدت پیمان اولیه به ماه"
+                                    label="مدت اولیه قرارداد به ماه"
                                     type="number"
                                     value={form.initial_contract_duration}
                                     onChange={setField('initial_contract_duration')}
@@ -710,7 +664,7 @@ export default function ProjectFormPage() {
                             </FieldCell>
                             <FieldCell span={10} minWidth={150}>
                                 <JalaliDatePicker
-                                    label="تاریخ خاتمه پیمان"
+                                    label="تاریخ خاتمه قرارداد"
                                     value={form.contract_end_date}
                                     onChange={setDateField('contract_end_date')}
                                 />
@@ -719,7 +673,7 @@ export default function ProjectFormPage() {
                                 <TextField
                                     size="small"
                                     fullWidth
-                                    label="مدت پیمان تمدید شده به ماه"
+                                    label="مدت قرارداد تمدید شده به ماه"
                                     type="number"
                                     value={form.extended_contract_duration}
                                     onChange={setField('extended_contract_duration')}
@@ -733,26 +687,18 @@ export default function ProjectFormPage() {
                                     onChange={setDateField('extended_contract_end_date')}
                                 />
                             </FieldCell>
+                            <FieldCell span={12} minWidth={170}>
+                                <JalaliDatePicker
+                                    label="تاریخ خاتمه با الحاقیه"
+                                    value={form.contract_end_date_with_addendum}
+                                    onChange={setDateField('contract_end_date_with_addendum')}
+                                />
+                            </FieldCell>
                         </FormRow>
                     </Box>
 
                     <Box role="tabpanel" sx={{ display: tab === 4 ? 'block' : 'none', mt: 1 }}>
                         <FormRow>
-                            <FieldCell span={10}>
-                                <TextField
-                                    size="small"
-                                    fullWidth
-                                    select
-                                    label="نوع پیمان"
-                                    value={form.contract_type}
-                                    onChange={setField('contract_type')}
-                                >
-                                    <MenuItem value="">انتخاب نشده</MenuItem>
-                                    {options.contract_types.map((type) => (
-                                        <MenuItem key={type.name} value={type.name}>{type.trans}</MenuItem>
-                                    ))}
-                                </TextField>
-                            </FieldCell>
                             <FieldCell span={10}>
                                 <TextField
                                     size="small"
@@ -794,98 +740,12 @@ export default function ProjectFormPage() {
                                     slotProps={{ htmlInput: { step: '1', min: 0, max: 9999 } }}
                                 />
                             </FieldCell>
-                            <FieldCell span={12}>
-                                <TextField
-                                    size="small"
-                                    fullWidth
-                                    select
-                                    label="نوع پروژه"
-                                    value={form.project_type}
-                                    onChange={setField('project_type')}
-                                >
-                                    <MenuItem value="">انتخاب نشده</MenuItem>
-                                    {options.project_types.map((type) => (
-                                        <MenuItem key={type.name} value={type.name}>{type.trans}</MenuItem>
-                                    ))}
-                                </TextField>
-                            </FieldCell>
-                            <FieldCell span={12}>
-                                <TextField
-                                    size="small"
-                                    fullWidth
-                                    select
-                                    label="گروه پروژه"
-                                    value={form.project_group}
-                                    onChange={setField('project_group')}
-                                >
-                                    <MenuItem value="">انتخاب نشده</MenuItem>
-                                    {options.project_groups.map((group) => (
-                                        <MenuItem key={group.name} value={group.name}>{group.trans}</MenuItem>
-                                    ))}
-                                </TextField>
-                            </FieldCell>
                         </FormRow>
                     </Box>
 
                     <Box role="tabpanel" sx={{ display: tab === 5 ? 'block' : 'none', mt: 1 }}>
                         <FormRow>
-                            <FieldCell span={25} minWidth={160}>
-                                <TextField
-                                    size="small"
-                                    fullWidth
-                                    label="وزارتخانه"
-                                    value={form.ministry}
-                                    onChange={setField('ministry')}
-                                    slotProps={{ htmlInput: { maxLength: 40 } }}
-                                />
-                            </FieldCell>
-                            <FieldCell span={35} minWidth={180}>
-                                <TextField
-                                    size="small"
-                                    fullWidth
-                                    select
-                                    label="کارفرما"
-                                    value={form.employer_id}
-                                    onChange={setField('employer_id')}
-                                >
-                                    <MenuItem value="">بدون کارفرما</MenuItem>
-                                    {employerChoices.map((employer) => (
-                                        <MenuItem key={employer.id} value={String(employer.id)}>
-                                            {employer.name}
-                                            {employer.is_active === false ? ' (غیرفعال)' : ''}
-                                        </MenuItem>
-                                    ))}
-                                </TextField>
-                            </FieldCell>
-                            <FieldCell span={40} minWidth={180}>
-                                <TextField
-                                    size="small"
-                                    fullWidth
-                                    label="مشاور"
-                                    value={form.consultant}
-                                    onChange={setField('consultant')}
-                                    slotProps={{ htmlInput: { maxLength: 40 } }}
-                                />
-                            </FieldCell>
-                        </FormRow>
-
-                        <FormRow>
-                            <FieldCell span={100} minWidth={240}>
-                                <TextField
-                                    size="small"
-                                    fullWidth
-                                    label="آدرس کارگاه"
-                                    value={form.workshop_address}
-                                    onChange={setField('workshop_address')}
-                                    slotProps={{ htmlInput: { maxLength: 255 } }}
-                                />
-                            </FieldCell>
-                        </FormRow>
-                    </Box>
-
-                    <Box role="tabpanel" sx={{ display: tab === 6 ? 'block' : 'none', mt: 1 }}>
-                        <FormRow>
-                            <FieldCell span={25} minWidth={160}>
+                            <FieldCell span={20} minWidth={160}>
                                 <TextField
                                     size="small"
                                     fullWidth
@@ -901,7 +761,7 @@ export default function ProjectFormPage() {
                                     ))}
                                 </TextField>
                             </FieldCell>
-                            <FieldCell span={25} minWidth={160}>
+                            <FieldCell span={20} minWidth={160}>
                                 <TextField
                                     size="small"
                                     fullWidth
@@ -916,25 +776,50 @@ export default function ProjectFormPage() {
                                     ))}
                                 </TextField>
                             </FieldCell>
-                            <FieldCell span={25} minWidth={160}>
+                            <FieldCell span={20} minWidth={160}>
                                 <TextField
                                     size="small"
                                     fullWidth
-                                    label="وضعیت قرارداد"
-                                    value={form.contract_status}
-                                    onChange={setField('contract_status')}
-                                    slotProps={{ htmlInput: { maxLength: 100 } }}
-                                />
+                                    select
+                                    label="نوع قرارداد"
+                                    value={form.contract_type}
+                                    onChange={setField('contract_type')}
+                                >
+                                    <MenuItem value="">انتخاب نشده</MenuItem>
+                                    {options.contract_types.map((type) => (
+                                        <MenuItem key={type.name} value={type.name}>{type.trans}</MenuItem>
+                                    ))}
+                                </TextField>
                             </FieldCell>
-                            <FieldCell span={25} minWidth={160}>
+                            <FieldCell span={20} minWidth={160}>
                                 <TextField
                                     size="small"
                                     fullWidth
-                                    label="وضعیت پروژه"
-                                    value={form.project_status}
-                                    onChange={setField('project_status')}
-                                    slotProps={{ htmlInput: { maxLength: 20 } }}
-                                />
+                                    select
+                                    label="نوع پروژه"
+                                    value={form.project_type}
+                                    onChange={setField('project_type')}
+                                >
+                                    <MenuItem value="">انتخاب نشده</MenuItem>
+                                    {options.project_types.map((type) => (
+                                        <MenuItem key={type.name} value={type.name}>{type.trans}</MenuItem>
+                                    ))}
+                                </TextField>
+                            </FieldCell>
+                            <FieldCell span={20} minWidth={160}>
+                                <TextField
+                                    size="small"
+                                    fullWidth
+                                    select
+                                    label="گروه پروژه"
+                                    value={form.project_group}
+                                    onChange={setField('project_group')}
+                                >
+                                    <MenuItem value="">انتخاب نشده</MenuItem>
+                                    {options.project_groups.map((group) => (
+                                        <MenuItem key={group.name} value={group.name}>{group.trans}</MenuItem>
+                                    ))}
+                                </TextField>
                             </FieldCell>
                         </FormRow>
                     </Box>

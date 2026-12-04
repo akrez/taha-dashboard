@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\Project;
 
+use App\Enums\CurrencyUnitEnum;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -36,8 +37,39 @@ class ProjectResource extends JsonResource
             'initial_amount_currency' => $this->initial_amount_currency,
             'aggregate_amount_rials' => $this->aggregate_amount_rials,
             'aggregate_amount_currency' => $this->aggregate_amount_currency,
-            'currency_unit' => $this->currency_unit,
+            'currency_unit' => $this->currency_unit?->name,
             'remaining_amount' => $this->remaining_amount,
+
+            // جمع مبلغ قرارداد با الحاقیه‌ها (فقط وقتی الحاقیه‌ها بارگذاری شده باشند)
+            'total_amount_rials' => $this->whenLoaded('addenda', fn () => (int) ($this->aggregate_amount_rials ?? 0)
+                + (int) $this->addenda->sum('amount_rials')),
+            'currency_totals' => $this->whenLoaded('addenda', function () {
+                $totals = [];
+
+                if ($this->currency_unit instanceof CurrencyUnitEnum && $this->aggregate_amount_currency) {
+                    $totals[$this->currency_unit->name] = (int) $this->aggregate_amount_currency;
+                }
+
+                foreach ($this->addenda as $addendum) {
+                    $unit = $addendum->currency_unit;
+
+                    if (! $unit instanceof CurrencyUnitEnum || ! $addendum->amount_currency) {
+                        continue;
+                    }
+
+                    $totals[$unit->name] = ($totals[$unit->name] ?? 0) + (int) $addendum->amount_currency;
+                }
+
+                return collect(CurrencyUnitEnum::cases())
+                    ->filter(fn (CurrencyUnitEnum $unit) => isset($totals[$unit->name]))
+                    ->map(fn (CurrencyUnitEnum $unit) => [
+                        'name' => $unit->name,
+                        'trans' => $unit->trans(),
+                        'total' => $totals[$unit->name],
+                    ])
+                    ->values()
+                    ->all();
+            }),
 
             // اطلاعات زمانی قرارداد (شمسی، Y-m-d)
             'contract_date' => $this->contract_date,
@@ -47,6 +79,7 @@ class ProjectResource extends JsonResource
             'contract_end_date' => $this->contract_end_date,
             'extended_contract_duration' => $this->extended_contract_duration,
             'extended_contract_end_date' => $this->extended_contract_end_date,
+            'contract_end_date_with_addendum' => $this->contract_end_date_with_addendum,
 
             // ابعاد و شاخص پروژه
             'project_dimension' => $this->project_dimension,
