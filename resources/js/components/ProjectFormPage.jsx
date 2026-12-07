@@ -20,8 +20,33 @@ import {
     Save as SaveIcon,
 } from '@mui/icons-material';
 import { useNavigate, useParams } from 'react-router-dom';
+import { DateObject } from 'react-multi-date-picker';
+import persian from 'react-date-object/calendars/persian';
 import JalaliDatePicker from './JalaliDatePicker';
 import MoneyField from './MoneyField';
+
+/**
+ * تاریخ شمسی Y-m-d را به اندازهٔ چند ماه جلو می‌برد و دوباره Y-m-d برمی‌گرداند.
+ */
+function addMonthsToJalali(date, months) {
+    if (!date) {
+        return '';
+    }
+
+    const count = Number(months) || 0;
+
+    if (count <= 0) {
+        return date;
+    }
+
+    try {
+        return new DateObject({ date, calendar: persian, format: 'YYYY-MM-DD' })
+            .add(count, 'months')
+            .format('YYYY-MM-DD');
+    } catch {
+        return date;
+    }
+}
 
 function apiError(error, fallback = 'خطایی رخ داد.') {
     const errors = error.response?.data?.errors;
@@ -203,6 +228,9 @@ export default function ProjectFormPage() {
     const [touched, setTouched] = useState({});
     const [submitAttempted, setSubmitAttempted] = useState(false);
 
+    // مجموع مدت الحاقیه‌ها به ماه؛ برای محاسبهٔ تاریخ خاتمه با الحاقیه.
+    const [addendaDurationMonths, setAddendaDurationMonths] = useState(0);
+
     // کارفرمای غیرفعالِ تخصیص‌یافته به پروژه از فهرست حذف نمی‌شود تا هنگام ویرایش پاک نشود.
     const [assignedEmployer, setAssignedEmployer] = useState(null);
 
@@ -251,11 +279,13 @@ export default function ProjectFormPage() {
                     });
 
                     setAssignedEmployer(project.employer ?? null);
+                    setAddendaDurationMonths(Number(project.addenda_total_duration) || 0);
                 } else {
                     setForm({
                         ...emptyForm,
                         activity_status: optionsRes.data.activity_statuses?.[0]?.name ?? '',
                     });
+                    setAddendaDurationMonths(0);
                 }
             } catch (err) {
                 if (!cancelled) {
@@ -339,6 +369,9 @@ export default function ProjectFormPage() {
 
         payload.employer_id = form.employer_id === '' ? null : Number(form.employer_id);
 
+        // تاریخ خاتمه با الحاقیه محاسبه‌شده است و به سرور فرستاده نمی‌شود.
+        delete payload.contract_end_date_with_addendum;
+
         try {
             if (isEdit) {
                 await axios.put(`/api/projects/${id}`, payload);
@@ -382,6 +415,11 @@ export default function ProjectFormPage() {
             </Card>
         );
     }
+
+    const contractEndDateWithAddendum = addMonthsToJalali(
+        form.contract_end_date,
+        addendaDurationMonths,
+    );
 
     return (
         <Card>
@@ -758,10 +796,14 @@ export default function ProjectFormPage() {
                             </FieldCell>
                             )}
                             <FieldCell span={12} minWidth={170}>
-                                <JalaliDatePicker
+                                <TextField
+                                    size="small"
+                                    fullWidth
+                                    disabled
                                     label="تاریخ خاتمه با الحاقیه"
-                                    value={form.contract_end_date_with_addendum}
-                                    onChange={setDateField('contract_end_date_with_addendum')}
+                                    value={contractEndDateWithAddendum}
+                                    helperText="محاسبه‌شده از تاریخ خاتمه + مجموع مدت الحاقیه‌ها"
+                                    slotProps={{ htmlInput: { readOnly: true, dir: 'ltr' } }}
                                 />
                             </FieldCell>
                         </FormRow>

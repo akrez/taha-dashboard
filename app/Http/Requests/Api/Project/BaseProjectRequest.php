@@ -158,7 +158,7 @@ abstract class BaseProjectRequest extends FormRequest
                 new JalaliDate('contract_end_date', 'تاریخ پایان'),
             ],
 
-            'contract_end_date_with_addendum' => ['nullable', new JalaliDate],
+            // تاریخ خاتمه با الحاقیه محاسبه‌شده است و از کاربر دریافت نمی‌شود.
 
             // ابعاد و شاخص پروژه
             'project_dimension' => [
@@ -261,7 +261,6 @@ abstract class BaseProjectRequest extends FormRequest
             'contract_end_date' => 'تاریخ خاتمه قرارداد',
             'extended_contract_duration' => 'مدت قرارداد تمدید شده به ماه',
             'extended_contract_end_date' => 'تاریخ خاتمه پس از تمدید',
-            'contract_end_date_with_addendum' => 'تاریخ خاتمه با الحاقیه',
 
             // اطلاعات فنی پروژه
             'contract_type' => 'نوع قرارداد',

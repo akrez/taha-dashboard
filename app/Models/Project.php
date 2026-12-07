@@ -10,10 +10,12 @@ use App\Enums\ProjectGroupEnum;
 use App\Enums\ProjectTypeEnum;
 use App\Enums\ProvinceEnum;
 use Database\Factories\ProjectFactory;
+use Hekmatinasser\Verta\Verta;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Throwable;
 
 class Project extends Model
 {
@@ -128,6 +130,57 @@ class Project extends Model
     public function addenda(): HasMany
     {
         return $this->hasMany(Addendum::class);
+    }
+
+    /**
+     * مجموع مدت الحاقیه‌ها به ماه.
+     */
+    public function addendaDurationMonths(): int
+    {
+        return (int) ($this->relationLoaded('addenda')
+            ? $this->addenda->sum('duration')
+            : $this->addenda()->sum('duration'));
+    }
+
+    /**
+     * تاریخ خاتمه قرارداد با احتساب مدت الحاقیه‌ها (شمسی، Y-m-d).
+     *
+     * این مقدار محاسبه‌شده است و از کاربر گرفته نمی‌شود.
+     */
+    public function contractEndDateWithAddendum(): ?string
+    {
+        return $this->addMonthsToJalali($this->contract_end_date, $this->addendaDurationMonths());
+    }
+
+    /**
+     * مقدار محاسبه‌شده را در ستون دیتابیس هم نگه می‌دارد تا داده‌های ذخیره‌شده
+     * با الحاقیه‌های فعلی هم‌خوان بمانند.
+     */
+    public function syncContractEndDateWithAddendum(): void
+    {
+        $this->forceFill([
+            'contract_end_date_with_addendum' => $this->addMonthsToJalali(
+                $this->contract_end_date,
+                (int) $this->addenda()->sum('duration'),
+            ),
+        ])->saveQuietly();
+    }
+
+    private function addMonthsToJalali(?string $date, int $months): ?string
+    {
+        if (! $date) {
+            return null;
+        }
+
+        if ($months <= 0) {
+            return $date;
+        }
+
+        try {
+            return Verta::parse($date)->addMonths($months)->format('Y-m-d');
+        } catch (Throwable) {
+            return $date;
+        }
     }
 
     public function users(): HasMany

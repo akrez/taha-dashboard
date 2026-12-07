@@ -22,6 +22,7 @@ class AddendumController extends Controller
     public function store(StoreAddendumRequest $request, Project $project): JsonResponse
     {
         $addendum = $project->addenda()->create($request->validated());
+        $project->syncContractEndDateWithAddendum();
 
         return (new AddendumResource($addendum))
             ->response()
@@ -31,13 +32,17 @@ class AddendumController extends Controller
     public function update(UpdateAddendumRequest $request, Addendum $addendum): JsonResponse
     {
         $addendum->update($request->validated());
+        $addendum->project->syncContractEndDateWithAddendum();
 
         return (new AddendumResource($addendum))->response();
     }
 
     public function destroy(Addendum $addendum): JsonResponse
     {
+        $project = $addendum->project;
+
         $addendum->delete();
+        $project->syncContractEndDateWithAddendum();
 
         return response()->json(['message' => 'الحاقیه حذف شد.']);
     }

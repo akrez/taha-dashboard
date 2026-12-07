@@ -205,7 +205,7 @@ export default function ProjectAddendaPage() {
         }
     };
 
-    const totalRials = (Number(project?.aggregate_amount_rials) || 0)
+    const totalRials = (Number(project?.initial_amount_rials) || 0)
         + rows.reduce((sum, row) => sum + (Number(row.amount_rials) || 0), 0);
 
     const currencyTotals = (() => {
@@ -220,7 +220,7 @@ export default function ProjectAddendaPage() {
         };
 
         if (project?.currency_unit) {
-            add(project.currency_unit, project.aggregate_amount_currency);
+            add(project.currency_unit, project.initial_amount_currency);
         }
 
         rows.forEach((row) => add(row.currency_unit, row.amount_currency));

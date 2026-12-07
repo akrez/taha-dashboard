@@ -40,14 +40,14 @@ class ProjectResource extends JsonResource
             'currency_unit' => $this->currency_unit?->name,
             'remaining_amount' => $this->remaining_amount,
 
-            // جمع مبلغ قرارداد با الحاقیه‌ها (فقط وقتی الحاقیه‌ها بارگذاری شده باشند)
-            'total_amount_rials' => $this->whenLoaded('addenda', fn () => (int) ($this->aggregate_amount_rials ?? 0)
+            // جمع مبلغ اولیه با الحاقیه‌ها (فقط وقتی الحاقیه‌ها بارگذاری شده باشند)
+            'total_amount_rials' => $this->whenLoaded('addenda', fn () => (int) ($this->initial_amount_rials ?? 0)
                 + (int) $this->addenda->sum('amount_rials')),
             'currency_totals' => $this->whenLoaded('addenda', function () {
                 $totals = [];
 
-                if ($this->currency_unit instanceof CurrencyUnitEnum && $this->aggregate_amount_currency) {
-                    $totals[$this->currency_unit->name] = (int) $this->aggregate_amount_currency;
+                if ($this->currency_unit instanceof CurrencyUnitEnum && $this->initial_amount_currency) {
+                    $totals[$this->currency_unit->name] = (int) $this->initial_amount_currency;
                 }
 
                 foreach ($this->addenda as $addendum) {
@@ -79,7 +79,9 @@ class ProjectResource extends JsonResource
             'contract_end_date' => $this->contract_end_date,
             'extended_contract_duration' => $this->extended_contract_duration,
             'extended_contract_end_date' => $this->extended_contract_end_date,
-            'contract_end_date_with_addendum' => $this->contract_end_date_with_addendum,
+            // محاسبه‌شده از تاریخ خاتمه + مجموع مدت الحاقیه‌ها؛ ورودی کاربر نیست.
+            'contract_end_date_with_addendum' => $this->contractEndDateWithAddendum(),
+            'addenda_total_duration' => $this->whenLoaded('addenda', fn () => (int) $this->addenda->sum('duration')),
 
             // ابعاد و شاخص پروژه
             'project_dimension' => $this->project_dimension,

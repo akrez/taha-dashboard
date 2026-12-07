@@ -42,7 +42,10 @@ class ProjectService
      */
     public function create(array $data): Project
     {
-        return Project::query()->create($data);
+        $project = Project::query()->create($data);
+        $project->syncContractEndDateWithAddendum();
+
+        return $project;
     }
 
     /**
@@ -51,6 +54,7 @@ class ProjectService
     public function update(Project $project, array $data): Project
     {
         $project->update($data);
+        $project->syncContractEndDateWithAddendum();
 
         return $project;
     }

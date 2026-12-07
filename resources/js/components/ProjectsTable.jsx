@@ -136,6 +136,7 @@ export default function ProjectsTable() {
                                 <TableCell>کد داخلی سپهر</TableCell>
                                 <TableCell>شماره قرارداد</TableCell>
                                 <TableCell>مبلغ قرارداد به اضافه الحاقیه‌ها</TableCell>
+                                <TableCell>تاریخ خاتمه با الحاقیه</TableCell>
                                 <TableCell>کارفرما</TableCell>
                                 <TableCell>وضعیت پروژه در سیستم</TableCell>
                                 <TableCell>عملیات</TableCell>
@@ -144,7 +145,7 @@ export default function ProjectsTable() {
                         <TableBody>
                             {loading ? (
                                 <TableRow>
-                                    <TableCell colSpan={7}>
+                                    <TableCell colSpan={8}>
                                         <CircularProgress size={24} sx={{ my: 2 }} />
                                     </TableCell>
                                 </TableRow>
@@ -175,6 +176,9 @@ export default function ProjectsTable() {
                                                     ))}
                                                 </Stack>
                                             )}
+                                        </TableCell>
+                                        <TableCell>
+                                            {project.contract_end_date_with_addendum || '—'}
                                         </TableCell>
                                         <TableCell>
                                             {project.employer?.name || '—'}
@@ -239,7 +243,7 @@ export default function ProjectsTable() {
                             )}
                             {!loading && projects.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={7}>
+                                    <TableCell colSpan={8}>
                                         پروژه‌ای یافت نشد
                                     </TableCell>
                                 </TableRow>
