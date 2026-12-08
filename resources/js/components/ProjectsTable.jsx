@@ -9,6 +9,7 @@ import {
     Chip,
     CircularProgress,
     IconButton,
+    InputAdornment,
     Stack,
     Switch,
     Table,
@@ -17,6 +18,7 @@ import {
     TableContainer,
     TableHead,
     TableRow,
+    TextField,
     Tooltip,
     Typography,
 } from '@mui/material';
@@ -24,6 +26,7 @@ import {
     Add as AddIcon,
     Edit as EditIcon,
     PlaylistAdd as AddendaIcon,
+    Search as SearchIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 
@@ -60,12 +63,15 @@ export default function ProjectsTable() {
     const [error, setError] = useState('');
     const [statusError, setStatusError] = useState('');
     const [statusSavingId, setStatusSavingId] = useState(null);
+    const [search, setSearch] = useState('');
 
     const load = useCallback(async () => {
         setLoading(true);
 
         try {
-            const { data } = await axios.get('/api/projects');
+            const { data } = await axios.get('/api/projects', {
+                params: search.trim() ? { search: search.trim() } : {},
+            });
 
             setProjects(data.data ?? []);
             setError('');
@@ -74,11 +80,14 @@ export default function ProjectsTable() {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [search]);
 
     useEffect(() => {
-        load();
-    }, [load]);
+        // برای جلوگیری از ارسال درخواست به‌ازای هر کاراکتر، جستجو با تأخیر کوتاه اجرا می‌شود.
+        const timer = setTimeout(load, search.trim() ? 300 : 0);
+
+        return () => clearTimeout(timer);
+    }, [load, search]);
 
     /**
      * وضعیت پروژه در سیستم را با endpoint اختصاصی تغییر می‌دهد؛
@@ -114,6 +123,25 @@ export default function ProjectsTable() {
                     >
                         پروژه جدید
                     </Button>
+                </Box>
+
+                <Box sx={{ mb: 2, maxWidth: 420 }}>
+                    <TextField
+                        fullWidth
+                        size="small"
+                        placeholder="جستجو بر اساس نام، کد سپهر یا شماره قرارداد"
+                        value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                        slotProps={{
+                            input: {
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <SearchIcon fontSize="small" color="action" />
+                                    </InputAdornment>
+                                ),
+                            },
+                        }}
+                    />
                 </Box>
 
                 {error && (

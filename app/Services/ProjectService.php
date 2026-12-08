@@ -14,11 +14,22 @@ class ProjectService
 {
     /**
      * Every project with its employer, for the management screen.
+     *
+     * با جستجوی اختیاری روی نام پروژه، کد داخلی سپهر و شماره قرارداد.
      */
-    public function index(): Collection
+    public function index(?string $search = null): Collection
     {
+        $search = $this->toEnglishDigits(trim((string) $search));
+
         return Project::query()
             ->with(['employer', 'addenda'])
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('project_name', 'like', "%{$search}%")
+                        ->orWhere('internal_code', 'like', "%{$search}%")
+                        ->orWhere('contract_number', 'like', "%{$search}%");
+                });
+            })
             ->orderBy('project_name')
             ->orderBy('id')
             ->get();
@@ -156,5 +167,18 @@ class ProjectService
             'projectsByContract' => $projectsByContract,
             'projectsByActivity' => $projectsByActivity,
         ];
+    }
+
+    /**
+     * تبدیل ارقام فارسی/عربی به انگلیسی تا جستجوی کدها و شماره‌ها درست کار کند.
+     */
+    private function toEnglishDigits(string $value): string
+    {
+        return strtr($value, [
+            '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
+            '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+            '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+        ]);
     }
 }

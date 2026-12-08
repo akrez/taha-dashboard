@@ -17,12 +17,15 @@ use App\Http\Resources\Api\Project\ProjectResource;
 use App\Models\Project;
 use App\Services\ProjectService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class ProjectController extends Controller
 {
-    public function index(ProjectService $projects): JsonResponse
+    public function index(Request $request, ProjectService $projects): JsonResponse
     {
-        return ProjectResource::collection($projects->index())->response();
+        $search = trim((string) $request->query('search', ''));
+
+        return ProjectResource::collection($projects->index($search))->response();
     }
 
     /**
