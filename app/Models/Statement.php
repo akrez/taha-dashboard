@@ -13,16 +13,6 @@ class Statement extends Model
         'statement_date',
     ];
 
-    /**
-     * @return array<string, string>
-     */
-    protected function casts(): array
-    {
-        return [
-            'statement_number' => 'integer',
-        ];
-    }
-
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);

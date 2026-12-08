@@ -36,9 +36,8 @@ abstract class BaseStatementRequest extends FormRequest
         return [
             'statement_number' => [
                 'required',
-                'integer',
-                'min:1',
-                'max:65535',
+                'string',
+                'max:50',
             ],
 
             'statement_date' => [

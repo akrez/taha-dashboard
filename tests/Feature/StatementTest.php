@@ -36,17 +36,17 @@ class StatementTest extends TestCase
     public function test_statement_can_be_created_for_a_project()
     {
         $response = $this->postJson("/api/projects/{$this->project->id}/statements", [
-            'statement_number' => 3,
+            'statement_number' => '3',
             'statement_date' => '1404-01-01',
         ]);
 
         $response->assertCreated();
-        $response->assertJsonPath('data.statement_number', 3);
+        $response->assertJsonPath('data.statement_number', '3');
         $response->assertJsonPath('data.statement_date', '1404-01-01');
 
         $this->assertDatabaseHas('statements', [
             'project_id' => $this->project->id,
-            'statement_number' => 3,
+            'statement_number' => '3',
             'statement_date' => '1404-01-01',
         ]);
     }
@@ -61,7 +61,7 @@ class StatementTest extends TestCase
     public function test_statement_date_must_be_a_valid_jalali_date()
     {
         $this->postJson("/api/projects/{$this->project->id}/statements", [
-            'statement_number' => 1,
+            'statement_number' => '1',
             'statement_date' => '1404-13-40',
         ])->assertStatus(422)
             ->assertJsonValidationErrors('statement_date');
@@ -70,7 +70,7 @@ class StatementTest extends TestCase
     public function test_statement_accepts_multiple_items_of_the_same_type()
     {
         $statement = $this->project->statements()->create([
-            'statement_number' => 1,
+            'statement_number' => '1',
             'statement_date' => '1404-01-01',
         ]);
 
@@ -88,7 +88,7 @@ class StatementTest extends TestCase
     public function test_statement_item_prices_are_required()
     {
         $statement = $this->project->statements()->create([
-            'statement_number' => 1,
+            'statement_number' => '1',
             'statement_date' => '1404-01-01',
         ]);
 
@@ -101,7 +101,7 @@ class StatementTest extends TestCase
     public function test_statement_item_type_must_be_known()
     {
         $statement = $this->project->statements()->create([
-            'statement_number' => 1,
+            'statement_number' => '1',
             'statement_date' => '1404-01-01',
         ]);
 
@@ -116,7 +116,7 @@ class StatementTest extends TestCase
     public function test_statement_item_can_be_updated_and_deleted()
     {
         $statement = $this->project->statements()->create([
-            'statement_number' => 1,
+            'statement_number' => '1',
             'statement_date' => '1404-01-01',
         ]);
 
@@ -142,15 +142,15 @@ class StatementTest extends TestCase
     public function test_statement_can_be_updated_but_not_deleted()
     {
         $statement = $this->project->statements()->create([
-            'statement_number' => 1,
+            'statement_number' => '1',
             'statement_date' => '1404-01-01',
         ]);
 
         $this->putJson("/api/statements/{$statement->id}", [
-            'statement_number' => 2,
+            'statement_number' => '2',
             'statement_date' => '1404-02-02',
         ])->assertOk()
-            ->assertJsonPath('data.statement_number', 2)
+            ->assertJsonPath('data.statement_number', '2')
             ->assertJsonPath('data.statement_date', '1404-02-02');
 
         // صورت وضعیت حذف نمی‌شود؛ مسیری برای حذف وجود ندارد.
@@ -162,7 +162,7 @@ class StatementTest extends TestCase
     public function test_statements_are_listed_with_project_meta_and_totals()
     {
         $statement = $this->project->statements()->create([
-            'statement_number' => 1,
+            'statement_number' => '1',
             'statement_date' => '1404-01-01',
         ]);
 

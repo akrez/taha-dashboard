@@ -13,7 +13,7 @@ return new class extends Migration
             $table->foreignId('project_id')->constrained()->cascadeOnDelete();
 
             // شماره صورت وضعیت
-            $table->unsignedInteger('statement_number');
+            $table->string('statement_number', 50);
 
             // تاریخ صورت وضعیت (شمسی، Y-m-d)
             $table->string('statement_date', 10);

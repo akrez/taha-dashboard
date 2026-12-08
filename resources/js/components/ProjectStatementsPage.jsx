@@ -8,11 +8,6 @@ import {
     CardContent,
     Chip,
     CircularProgress,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    Divider,
     IconButton,
     MenuItem,
     Stack,
@@ -20,6 +15,7 @@ import {
     TableBody,
     TableCell,
     TableContainer,
+    TableFooter,
     TableHead,
     TableRow,
     TextField,
@@ -34,7 +30,6 @@ import {
     Edit as EditIcon,
 } from '@mui/icons-material';
 import { useNavigate, useParams } from 'react-router-dom';
-import JalaliDatePicker from './JalaliDatePicker';
 import MoneyField from './MoneyField';
 
 function apiError(error, fallback = 'خطایی رخ داد.') {
@@ -93,17 +88,6 @@ export default function ProjectStatementsPage() {
     const [savingItemKey, setSavingItemKey] = useState(null);
     const [deletingItemKey, setDeletingItemKey] = useState(null);
 
-    const [dialog, setDialog] = useState({
-        open: false,
-        mode: 'create',
-        targetKey: null,
-        targetId: null,
-        statement_number: '',
-        statement_date: '',
-        error: '',
-        saving: false,
-    });
-
     const rowKey = useRef(0);
 
     const nextKey = () => {
@@ -142,80 +126,6 @@ export default function ProjectStatementsPage() {
     useEffect(() => {
         load();
     }, [load]);
-
-    const openCreateDialog = () => {
-        setDialog({
-            open: true,
-            mode: 'create',
-            targetKey: null,
-            targetId: null,
-            statement_number: '',
-            statement_date: '',
-            error: '',
-            saving: false,
-        });
-    };
-
-    const openEditDialog = (statement) => {
-        setDialog({
-            open: true,
-            mode: 'edit',
-            targetKey: statement._key,
-            targetId: statement.id,
-            statement_number: statement.statement_number,
-            statement_date: statement.statement_date,
-            error: '',
-            saving: false,
-        });
-    };
-
-    const closeDialog = () => {
-        setDialog((current) => ({ ...current, open: false }));
-    };
-
-    const submitStatement = async (event) => {
-        event.preventDefault();
-
-        const payload = {
-            statement_number: dialog.statement_number === '' ? null : Number(dialog.statement_number),
-            statement_date: dialog.statement_date,
-        };
-
-        setDialog((current) => ({ ...current, saving: true, error: '' }));
-
-        try {
-            if (dialog.mode === 'edit') {
-                const { data } = await axios.put(`/api/statements/${dialog.targetId}`, payload);
-                const saved = data.data ?? data;
-
-                setStatements((current) => current.map((statement) => (
-                    statement._key === dialog.targetKey
-                        ? { ...statement, statement_number: saved.statement_number, statement_date: saved.statement_date }
-                        : statement
-                )));
-            } else {
-                const { data } = await axios.post(`/api/projects/${id}/statements`, payload);
-                const saved = data.data ?? data;
-
-                setStatements((current) => [
-                    ...current,
-                    {
-                        ...saved,
-                        _key: `db-${saved.id}`,
-                        items: [],
-                    },
-                ]);
-            }
-
-            closeDialog();
-        } catch (err) {
-            setDialog((current) => ({
-                ...current,
-                saving: false,
-                error: apiError(err, 'ذخیره صورت وضعیت ناموفق بود.'),
-            }));
-        }
-    };
 
     const addItemRow = (statementKey) => {
         setStatements((current) => current.map((statement) => (
@@ -357,11 +267,11 @@ export default function ProjectStatementsPage() {
     return (
         <Card>
             <CardContent>
-                <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                     <IconButton onClick={() => navigate('/projects')} aria-label="بازگشت">
                         <ArrowBackIcon />
                     </IconButton>
-                    <Box sx={{ minWidth: 0 }}>
+                    <Box sx={{ minWidth: 0, flexGrow: 1 }}>
                         <Typography variant="h6">صورت وضعیت‌های پروژه</Typography>
                         {project?.project_name && (
                             <Typography variant="body2" color="text.secondary" noWrap>
@@ -372,15 +282,14 @@ export default function ProjectStatementsPage() {
                     <Button
                         variant="contained"
                         startIcon={<AddIcon />}
-                        onClick={openCreateDialog}
-                        sx={{ ml: 'auto' }}
+                        onClick={() => navigate(`/projects/${id}/statements/create`)}
                     >
                         صورت وضعیت جدید
                     </Button>
-                </Stack>
+                </Box>
 
                 {project && (
-                    <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
+                    <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 3 }}>
                         <Chip size="small" variant="outlined" label={`کد سپهر: ${project.internal_code || '—'}`} />
                         <Chip size="small" variant="outlined" label={`نام پروژه: ${project.project_name || '—'}`} />
                         <Chip
@@ -414,197 +323,193 @@ export default function ProjectStatementsPage() {
                                     border: '1px solid',
                                     borderColor: 'divider',
                                     borderRadius: 2,
-                                    p: 2,
+                                    overflow: 'hidden',
                                 }}
                             >
-                                <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
-                                    <Typography variant="subtitle1" fontWeight={600}>
+                                <Box
+                                    sx={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: 1.5,
+                                        px: 2,
+                                        py: 1.5,
+                                        bgcolor: 'grey.50',
+                                        borderBottom: '1px solid',
+                                        borderColor: 'divider',
+                                    }}
+                                >
+                                    <Typography variant="subtitle2" fontWeight={700}>
                                         صورت وضعیت شماره {statement.statement_number}
                                     </Typography>
-                                    <Typography variant="body2" color="text.secondary">
-                                        تاریخ: {statement.statement_date}
+                                    <Typography
+                                        variant="subtitle2"
+                                        fontWeight={700}
+                                        color="text.secondary"
+                                        sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
+                                    >
+                                        تاریخ:
+                                        <Box component="span" dir="ltr" sx={{ unicodeBidi: 'isolate' }}>
+                                            {statement.statement_date}
+                                        </Box>
                                     </Typography>
                                     <Tooltip title="ویرایش شماره و تاریخ">
                                         <IconButton
                                             size="small"
-                                            onClick={() => openEditDialog(statement)}
+                                            onClick={() => navigate(`/projects/${id}/statements/${statement.id}/edit`)}
                                             sx={{ ml: 'auto' }}
                                         >
                                             <EditIcon fontSize="small" />
                                         </IconButton>
                                     </Tooltip>
-                                </Stack>
+                                </Box>
 
-                                <TableContainer>
-                                    <Table size="small">
-                                        <TableHead>
-                                            <TableRow>
-                                                <TableCell sx={{ width: 220 }}>نوع</TableCell>
-                                                <TableCell sx={{ width: 220 }}>قیمت ارسالی (ریال)</TableCell>
-                                                <TableCell sx={{ width: 220 }}>قیمت تاییدی (ریال)</TableCell>
-                                                <TableCell />
-                                                <TableCell sx={{ width: 96 }} align="center">
-                                                    <Tooltip title="افزودن ردیف">
-                                                        <IconButton
-                                                            size="small"
-                                                            color="primary"
-                                                            onClick={() => addItemRow(statement._key)}
-                                                            aria-label="افزودن ردیف"
-                                                        >
-                                                            <AddIcon fontSize="small" />
-                                                        </IconButton>
-                                                    </Tooltip>
-                                                </TableCell>
-                                            </TableRow>
-                                        </TableHead>
-                                        <TableBody>
-                                            {statement.items.length === 0 && (
+                                <Box sx={{ p: 2 }}>
+                                    <TableContainer>
+                                        <Table size="small">
+                                            <TableHead>
                                                 <TableRow>
-                                                    <TableCell colSpan={5} align="center">
-                                                        هنوز ردیفی ثبت نشده است. با دکمه + یک ردیف اضافه کنید.
+                                                    <TableCell sx={{ width: 220 }}>نوع</TableCell>
+                                                    <TableCell sx={{ width: 220 }}>قیمت ارسالی (ریال)</TableCell>
+                                                    <TableCell sx={{ width: 220 }}>قیمت تاییدی (ریال)</TableCell>
+                                                    <TableCell sx={{ width: 96 }} align="center">
+                                                        <Tooltip title="افزودن ردیف">
+                                                            <IconButton
+                                                                size="small"
+                                                                color="primary"
+                                                                onClick={() => addItemRow(statement._key)}
+                                                                aria-label="افزودن ردیف"
+                                                            >
+                                                                <AddIcon fontSize="small" />
+                                                            </IconButton>
+                                                        </Tooltip>
                                                     </TableCell>
                                                 </TableRow>
-                                            )}
+                                            </TableHead>
+                                            <TableBody>
+                                                {statement.items.length === 0 && (
+                                                    <TableRow>
+                                                        <TableCell colSpan={4} align="center">
+                                                            هنوز ردیفی ثبت نشده است. با دکمه + یک ردیف اضافه کنید.
+                                                        </TableCell>
+                                                    </TableRow>
+                                                )}
 
-                                            {statement.items.map((item) => (
-                                                <TableRow key={item._key}>
+                                                {statement.items.map((item) => (
+                                                    <TableRow key={item._key}>
+                                                        <TableCell>
+                                                            <TextField
+                                                                size="small"
+                                                                fullWidth
+                                                                select
+                                                                value={item.type}
+                                                                onChange={updateItemField(statement._key, item._key, 'type')}
+                                                            >
+                                                                <MenuItem value="">انتخاب نشده</MenuItem>
+                                                                {itemTypes.map((type) => (
+                                                                    <MenuItem key={type.name} value={type.name}>
+                                                                        {type.trans}
+                                                                    </MenuItem>
+                                                                ))}
+                                                            </TextField>
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <MoneyField
+                                                                size="small"
+                                                                fullWidth
+                                                                value={item.submitted_price}
+                                                                onChange={updateItemMoney(statement._key, item._key, 'submitted_price')}
+                                                            />
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <MoneyField
+                                                                size="small"
+                                                                fullWidth
+                                                                value={item.approved_price}
+                                                                onChange={updateItemMoney(statement._key, item._key, 'approved_price')}
+                                                            />
+                                                        </TableCell>
+                                                        <TableCell align="center">
+                                                            <Stack direction="row" spacing={0.5} justifyContent="center">
+                                                                <Tooltip title={item.id ? 'ذخیره تغییرات' : 'ثبت ردیف'}>
+                                                                    <span>
+                                                                        <IconButton
+                                                                            size="small"
+                                                                            color="primary"
+                                                                            disabled={savingItemKey === item._key}
+                                                                            onClick={() => saveItem(statement, item)}
+                                                                        >
+                                                                            {savingItemKey === item._key
+                                                                                ? <CircularProgress size={18} />
+                                                                                : <SaveIcon fontSize="small" />}
+                                                                        </IconButton>
+                                                                    </span>
+                                                                </Tooltip>
+                                                                <Tooltip title="حذف">
+                                                                    <span>
+                                                                        <IconButton
+                                                                            size="small"
+                                                                            color="error"
+                                                                            disabled={deletingItemKey === item._key}
+                                                                            onClick={() => deleteItem(statement, item)}
+                                                                        >
+                                                                            {deletingItemKey === item._key
+                                                                                ? <CircularProgress size={18} />
+                                                                                : <DeleteIcon fontSize="small" />}
+                                                                        </IconButton>
+                                                                    </span>
+                                                                </Tooltip>
+                                                            </Stack>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))}
+
+                                                {statement.items.filter((item) => item.error).map((item) => (
+                                                    <TableRow key={`${item._key}-error`}>
+                                                        <TableCell colSpan={4} sx={{ border: 0, py: 0.5 }}>
+                                                            <Alert
+                                                                severity="error"
+                                                                onClose={() => setItemError(statement._key, item._key, '')}
+                                                            >
+                                                                {item.error}
+                                                            </Alert>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                            <TableFooter>
+                                                <TableRow>
+                                                    <TableCell sx={{ fontWeight: 700 }}>جمع</TableCell>
                                                     <TableCell>
                                                         <TextField
                                                             size="small"
+                                                            disabled
                                                             fullWidth
-                                                            select
-                                                            value={item.type}
-                                                            onChange={updateItemField(statement._key, item._key, 'type')}
-                                                        >
-                                                            <MenuItem value="">انتخاب نشده</MenuItem>
-                                                            {itemTypes.map((type) => (
-                                                                <MenuItem key={type.name} value={type.name}>
-                                                                    {type.trans}
-                                                                </MenuItem>
-                                                            ))}
-                                                        </TextField>
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <MoneyField
-                                                            size="small"
-                                                            fullWidth
-                                                            value={item.submitted_price}
-                                                            onChange={updateItemMoney(statement._key, item._key, 'submitted_price')}
+                                                            label=""
+                                                            value={formatMoney(totals.submitted)}
+                                                            slotProps={{ htmlInput: { dir: 'ltr', style: { textAlign: 'right' } } }}
                                                         />
                                                     </TableCell>
                                                     <TableCell>
-                                                        <MoneyField
+                                                        <TextField
                                                             size="small"
+                                                            disabled
                                                             fullWidth
-                                                            value={item.approved_price}
-                                                            onChange={updateItemMoney(statement._key, item._key, 'approved_price')}
+                                                            label=""
+                                                            value={formatMoney(totals.approved)}
+                                                            slotProps={{ htmlInput: { dir: 'ltr', style: { textAlign: 'right' } } }}
                                                         />
                                                     </TableCell>
                                                     <TableCell />
-                                                    <TableCell align="center">
-                                                        <Stack direction="row" spacing={0.5} justifyContent="center">
-                                                            <Tooltip title={item.id ? 'ذخیره تغییرات' : 'ثبت ردیف'}>
-                                                                <span>
-                                                                    <IconButton
-                                                                        size="small"
-                                                                        color="primary"
-                                                                        disabled={savingItemKey === item._key}
-                                                                        onClick={() => saveItem(statement, item)}
-                                                                    >
-                                                                        {savingItemKey === item._key
-                                                                            ? <CircularProgress size={18} />
-                                                                            : <SaveIcon fontSize="small" />}
-                                                                    </IconButton>
-                                                                </span>
-                                                            </Tooltip>
-                                                            <Tooltip title="حذف">
-                                                                <span>
-                                                                    <IconButton
-                                                                        size="small"
-                                                                        color="error"
-                                                                        disabled={deletingItemKey === item._key}
-                                                                        onClick={() => deleteItem(statement, item)}
-                                                                    >
-                                                                        {deletingItemKey === item._key
-                                                                            ? <CircularProgress size={18} />
-                                                                            : <DeleteIcon fontSize="small" />}
-                                                                    </IconButton>
-                                                                </span>
-                                                            </Tooltip>
-                                                        </Stack>
-                                                    </TableCell>
                                                 </TableRow>
-                                            ))}
-
-                                            {statement.items.filter((item) => item.error).map((item) => (
-                                                <TableRow key={`${item._key}-error`}>
-                                                    <TableCell colSpan={5} sx={{ border: 0, py: 0.5 }}>
-                                                        <Alert
-                                                            severity="error"
-                                                            onClose={() => setItemError(statement._key, item._key, '')}
-                                                        >
-                                                            {item.error}
-                                                        </Alert>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
-                                </TableContainer>
-
-                                <Divider sx={{ my: 1.5 }} />
-
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3}>
-                                    <Typography variant="body2" fontWeight={600}>
-                                        جمع قیمت ارسالی: {formatMoney(totals.submitted)} ریال
-                                    </Typography>
-                                    <Typography variant="body2" fontWeight={600}>
-                                        جمع قیمت تاییدی: {formatMoney(totals.approved)} ریال
-                                    </Typography>
-                                </Stack>
+                                            </TableFooter>
+                                        </Table>
+                                    </TableContainer>
+                                </Box>
                             </Box>
                         );
                     })}
                 </Stack>
             </CardContent>
-
-            <Dialog open={dialog.open} onClose={closeDialog} fullWidth maxWidth="xs">
-                <Box component="form" onSubmit={submitStatement}>
-                    <DialogTitle>
-                        {dialog.mode === 'edit' ? 'ویرایش صورت وضعیت' : 'صورت وضعیت جدید'}
-                    </DialogTitle>
-                    <DialogContent>
-                        <Stack spacing={2} sx={{ mt: 1 }}>
-                            {dialog.error && <Alert severity="error">{dialog.error}</Alert>}
-                            <TextField
-                                label="شماره صورت وضعیت"
-                                type="number"
-                                fullWidth
-                                required
-                                value={dialog.statement_number}
-                                onChange={(event) => setDialog((current) => ({
-                                    ...current,
-                                    statement_number: event.target.value,
-                                }))}
-                                slotProps={{ htmlInput: { min: 1, step: 1 } }}
-                            />
-                            <JalaliDatePicker
-                                label="تاریخ صورت وضعیت"
-                                value={dialog.statement_date}
-                                onChange={(value) => setDialog((current) => ({ ...current, statement_date: value }))}
-                            />
-                        </Stack>
-                    </DialogContent>
-                    <DialogActions>
-                        <Button onClick={closeDialog} disabled={dialog.saving}>
-                            انصراف
-                        </Button>
-                        <Button type="submit" variant="contained" disabled={dialog.saving}>
-                            {dialog.saving ? <CircularProgress size={20} /> : 'ذخیره'}
-                        </Button>
-                    </DialogActions>
-                </Box>
-            </Dialog>
         </Card>
     );
 }

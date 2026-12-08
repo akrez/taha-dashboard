@@ -25,6 +25,7 @@ export default function JalaliDatePicker({ label, value, onChange, size = 'small
                 format="YYYY-MM-DD"
                 calendarPosition="bottom-right"
                 editable={false}
+                portal
                 render={(formattedValue, openCalendar) => (
                     <MuiTextField
                         size={size}
