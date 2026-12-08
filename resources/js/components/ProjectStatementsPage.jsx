@@ -25,9 +25,10 @@ import {
 import {
     Add as AddIcon,
     ArrowBack as ArrowBackIcon,
-    Check as SaveIcon,
     DeleteOutlined as DeleteIcon,
-    Edit as EditIcon,
+    EditOutlined as EditIcon,
+    LibraryAddOutlined as AddRowIcon,
+    SaveOutlined as SaveIcon,
 } from '@mui/icons-material';
 import { useNavigate, useParams } from 'react-router-dom';
 import MoneyField from './MoneyField';
@@ -267,14 +268,18 @@ export default function ProjectStatementsPage() {
     return (
         <Card>
             <CardContent>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, mb: 2 }}>
                     <IconButton onClick={() => navigate('/projects')} aria-label="بازگشت">
                         <ArrowBackIcon />
                     </IconButton>
                     <Box sx={{ minWidth: 0, flexGrow: 1 }}>
                         <Typography variant="h6">صورت وضعیت‌های پروژه</Typography>
                         {project?.project_name && (
-                            <Typography variant="body2" color="text.secondary" noWrap>
+                            <Typography
+                                variant="subtitle1"
+                                noWrap
+                                sx={{ color: 'secondary.main', fontWeight: 600 }}
+                            >
                                 {project.project_name}
                             </Typography>
                         )}
@@ -289,13 +294,24 @@ export default function ProjectStatementsPage() {
                 </Box>
 
                 {project && (
-                    <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 3 }}>
-                        <Chip size="small" variant="outlined" label={`کد سپهر: ${project.internal_code || '—'}`} />
-                        <Chip size="small" variant="outlined" label={`نام پروژه: ${project.project_name || '—'}`} />
+                    <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap sx={{ mb: 3 }}>
                         <Chip
-                            size="small"
+                            color="secondary"
+                            variant="outlined"
+                            label={`کد سپهر: ${project.internal_code || '—'}`}
+                            sx={{ '& .MuiChip-label': { fontSize: '0.9375rem', fontWeight: 500 } }}
+                        />
+                        <Chip
+                            color="secondary"
+                            variant="outlined"
+                            label={`نام پروژه: ${project.project_name || '—'}`}
+                            sx={{ '& .MuiChip-label': { fontSize: '0.9375rem', fontWeight: 500 } }}
+                        />
+                        <Chip
+                            color="secondary"
                             variant="outlined"
                             label={`نوع گروه: ${project.project_group_trans || project.project_group || '—'}`}
+                            sx={{ '& .MuiChip-label': { fontSize: '0.9375rem', fontWeight: 500 } }}
                         />
                     </Stack>
                 )}
@@ -354,11 +370,11 @@ export default function ProjectStatementsPage() {
                                     </Typography>
                                     <Tooltip title="ویرایش شماره و تاریخ">
                                         <IconButton
-                                            size="small"
+                                            color="warning"
                                             onClick={() => navigate(`/projects/${id}/statements/${statement.id}/edit`)}
                                             sx={{ ml: 'auto' }}
                                         >
-                                            <EditIcon fontSize="small" />
+                                            <EditIcon />
                                         </IconButton>
                                     </Tooltip>
                                 </Box>
@@ -368,21 +384,31 @@ export default function ProjectStatementsPage() {
                                         <Table size="small">
                                             <TableHead>
                                                 <TableRow>
-                                                    <TableCell sx={{ width: 220 }}>نوع</TableCell>
-                                                    <TableCell sx={{ width: 220 }}>قیمت ارسالی (ریال)</TableCell>
-                                                    <TableCell sx={{ width: 220 }}>قیمت تاییدی (ریال)</TableCell>
-                                                    <TableCell sx={{ width: 96 }} align="center">
-                                                        <Tooltip title="افزودن ردیف">
-                                                            <IconButton
-                                                                size="small"
-                                                                color="primary"
-                                                                onClick={() => addItemRow(statement._key)}
-                                                                aria-label="افزودن ردیف"
-                                                            >
-                                                                <AddIcon fontSize="small" />
-                                                            </IconButton>
-                                                        </Tooltip>
+                                                    <TableCell sx={{ width: 260, verticalAlign: 'middle' }}>
+                                                        <Box
+                                                            sx={{
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                gap: 1,
+                                                                whiteSpace: 'nowrap',
+                                                            }}
+                                                        >
+                                                            <Tooltip title="افزودن ردیف">
+                                                                <IconButton
+                                                                    color="success"
+                                                                    sx={{ p: 0.5 }}
+                                                                    onClick={() => addItemRow(statement._key)}
+                                                                    aria-label="افزودن ردیف"
+                                                                >
+                                                                    <AddRowIcon />
+                                                                </IconButton>
+                                                            </Tooltip>
+                                                            <Box component="span" sx={{ lineHeight: 1 }}>نوع</Box>
+                                                        </Box>
                                                     </TableCell>
+                                                    <TableCell sx={{ width: 220, verticalAlign: 'middle' }}>قیمت ارسالی (ریال)</TableCell>
+                                                    <TableCell sx={{ width: 220, verticalAlign: 'middle' }}>قیمت تاییدی (ریال)</TableCell>
+                                                    <TableCell sx={{ width: 96, verticalAlign: 'middle' }} align="center" />
                                                 </TableRow>
                                             </TableHead>
                                             <TableBody>
@@ -434,7 +460,7 @@ export default function ProjectStatementsPage() {
                                                                     <span>
                                                                         <IconButton
                                                                             size="small"
-                                                                            color="primary"
+                                                                            color="success"
                                                                             disabled={savingItemKey === item._key}
                                                                             onClick={() => saveItem(statement, item)}
                                                                         >

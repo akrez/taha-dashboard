@@ -24,9 +24,9 @@ import {
 } from '@mui/material';
 import {
     Add as AddIcon,
-    Edit as EditIcon,
-    PlaylistAdd as AddendaIcon,
-    RequestQuote as StatementIcon,
+    EditOutlined as EditIcon,
+    PlaylistAddOutlined as AddendaIcon,
+    RequestQuoteOutlined as StatementIcon,
     Search as SearchIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
@@ -249,31 +249,31 @@ export default function ProjectsTable() {
                                             </Stack>
                                         </TableCell>
                                         <TableCell>
-                                            <Stack direction="row" spacing={0.5}>
+                                            <Stack direction="row" spacing={1}>
                                                 <Tooltip title="الحاقیه‌ها">
                                                     <IconButton
-                                                        size="small"
+                                                        color="info"
                                                         onClick={() => navigate(`/projects/${project.id}/addenda`)}
                                                     >
-                                                        <AddendaIcon fontSize="small" />
+                                                        <AddendaIcon />
                                                     </IconButton>
                                                 </Tooltip>
                                                 {can('Statement') && (
                                                     <Tooltip title="صورت وضعیت">
                                                         <IconButton
-                                                            size="small"
+                                                            color="success"
                                                             onClick={() => navigate(`/projects/${project.id}/statements`)}
                                                         >
-                                                            <StatementIcon fontSize="small" />
+                                                            <StatementIcon />
                                                         </IconButton>
                                                     </Tooltip>
                                                 )}
                                                 <Tooltip title="ویرایش">
                                                     <IconButton
-                                                        size="small"
+                                                        color="warning"
                                                         onClick={() => navigate(`/projects/${project.id}/edit`)}
                                                     >
-                                                        <EditIcon fontSize="small" />
+                                                        <EditIcon />
                                                     </IconButton>
                                                 </Tooltip>
                                             </Stack>

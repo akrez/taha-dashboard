@@ -134,7 +134,11 @@ export default function ProjectStatementFormPage() {
                             {isEdit ? 'ویرایش صورت وضعیت' : 'صورت وضعیت جدید'}
                         </Typography>
                         {project?.project_name && (
-                            <Typography variant="body2" color="text.secondary" noWrap>
+                            <Typography
+                                variant="subtitle1"
+                                noWrap
+                                sx={{ color: 'secondary.main', fontWeight: 600 }}
+                            >
                                 {project.project_name}
                             </Typography>
                         )}
@@ -142,13 +146,24 @@ export default function ProjectStatementFormPage() {
                 </Stack>
 
                 {project && (
-                    <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
-                        <Chip size="small" variant="outlined" label={`کد سپهر: ${project.internal_code || '—'}`} />
-                        <Chip size="small" variant="outlined" label={`نام پروژه: ${project.project_name || '—'}`} />
+                    <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
                         <Chip
-                            size="small"
+                            color="secondary"
+                            variant="outlined"
+                            label={`کد سپهر: ${project.internal_code || '—'}`}
+                            sx={{ '& .MuiChip-label': { fontSize: '0.9375rem', fontWeight: 500 } }}
+                        />
+                        <Chip
+                            color="secondary"
+                            variant="outlined"
+                            label={`نام پروژه: ${project.project_name || '—'}`}
+                            sx={{ '& .MuiChip-label': { fontSize: '0.9375rem', fontWeight: 500 } }}
+                        />
+                        <Chip
+                            color="secondary"
                             variant="outlined"
                             label={`نوع گروه: ${project.project_group_trans || project.project_group || '—'}`}
+                            sx={{ '& .MuiChip-label': { fontSize: '0.9375rem', fontWeight: 500 } }}
                         />
                     </Stack>
                 )}
@@ -183,6 +198,7 @@ export default function ProjectStatementFormPage() {
                                 <Button
                                     type="submit"
                                     variant="contained"
+                                    color="success"
                                     startIcon={<SaveIcon />}
                                     disabled={saving}
                                 >
