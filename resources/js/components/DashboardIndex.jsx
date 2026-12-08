@@ -269,24 +269,29 @@ export default function DashboardIndex() {
     const statusYAxis = integerAxis(statusChart.data);
 
     // نمودارهای دایره‌ای سومین کارت: عنوان، داده‌ها، رنگ‌ها و مجموع
+    // هر نمودار یک خانوادهٔ رنگی متمایز با طیف روشن→تیره دارد تا سه نمودار
+    // از هم جدا و درون هر نمودار طیف رنگی زیبایی دیده شود.
     const pieCharts = [
         {
             key: 'civil',
             title: 'وضعیت عمرانی',
             chart: civilChart,
-            colors: ['#1d4ed8', '#93c5fd', '#60a5fa'],
+            // خانوادهٔ آبی/نیلی
+            colors: ['#1e3a8a', '#2563eb', '#60a5fa', '#bfdbfe'],
         },
         {
             key: 'contract',
             title: 'نوع قراردادها',
             chart: contractChart,
-            colors: ['#0284c7', '#38bdf8', '#7dd3fc'],
+            // خانوادهٔ سبز زمردی
+            colors: ['#047857', '#10b981', '#5eead4', '#a7f3d0'],
         },
         {
             key: 'activity',
             title: 'جاری / غیر جاری',
             chart: activityChart,
-            colors: ['#059669', '#f59e0b'],
+            // خانوادهٔ کهربایی/نارنجی
+            colors: ['#c2410c', '#f59e0b', '#fcd34d', '#fde68a'],
         },
     ].map((pie) => {
         const data = pie.chart.labels.map((label, index) => ({
