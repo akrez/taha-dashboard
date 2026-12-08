@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\PayslipUploadController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\SlideController;
+use App\Http\Controllers\Api\StatementController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\VisitController;
 use App\Services\RbacService;
@@ -63,6 +64,15 @@ Route::middleware('auth:api')->group(function () use ($permission, $superAdmin) 
             Route::put('/addenda/{addendum}', 'update');
             Route::delete('/addenda/{addendum}', 'destroy');
         });
+    });
+
+    Route::middleware($permission(PermissionEnum::Statement))->controller(StatementController::class)->group(function () {
+        Route::get('/projects/{project}/statements', 'index');
+        Route::post('/projects/{project}/statements', 'store');
+        Route::put('/statements/{statement}', 'update');
+        Route::post('/statements/{statement}/items', 'storeItem');
+        Route::put('/statement-items/{statementItem}', 'updateItem');
+        Route::delete('/statement-items/{statementItem}', 'destroyItem');
     });
 
     Route::middleware($superAdmin)->group(function () {

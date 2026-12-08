@@ -9,6 +9,7 @@ use App\Models\Position;
 use App\Models\Project;
 use App\Models\Section;
 use App\Models\User;
+use App\Support\Digits;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -58,7 +59,7 @@ class UserImportService
 
             $personnelCode = $this->nullableString($row['personnel_code']);
             if ($personnelCode !== null) {
-                $personnelCode = $this->toEnglishDigits($personnelCode);
+                $personnelCode = Digits::toEnglish($personnelCode);
 
                 if (isset($personnelCodeRows[$personnelCode])) {
                     $errors[] = "کد پرسنلی ردیف {$excelRow} تکراری است و قبلاً در ردیف {$personnelCodeRows[$personnelCode]} آمده است.";
@@ -140,16 +141,6 @@ class UserImportService
         });
     }
 
-    public function toEnglishDigits(string $value): string
-    {
-        return strtr($value, [
-            '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
-            '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
-            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
-            '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
-        ]);
-    }
-
     /** @return array<string, int> */
     private function headerIndexes(array $headers): array
     {
@@ -210,7 +201,7 @@ class UserImportService
             return null;
         }
 
-        $value = $this->toEnglishDigits($value);
+        $value = Digits::toEnglish($value);
         if (! preg_match('/^\d{1,10}$/', $value)) {
             return null;
         }

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\PayslipUpload;
 use App\Models\User;
+use App\Support\Digits;
 use App\Support\PayslipFields;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -231,7 +232,7 @@ class PayslipImportService
             return null;
         }
 
-        $value = $this->toEnglishDigits($value);
+        $value = Digits::toEnglish($value);
 
         if (preg_match('/^\d{1,10}$/', $value) !== 1) {
             return null;
@@ -256,7 +257,7 @@ class PayslipImportService
             return '';
         }
 
-        $value = $this->toEnglishDigits($value);
+        $value = Digits::toEnglish($value);
 
         // اعداد دارای جداکننده را به عدد خالص تبدیل می‌کنیم تا نمایش دوباره
         // بتواند با جداکننده هزارگان قالب‌بندی شود. متن‌ها دست‌نخورده می‌مانند.
@@ -268,16 +269,6 @@ class PayslipImportService
         }
 
         return $value;
-    }
-
-    private function toEnglishDigits(string $value): string
-    {
-        return strtr($value, [
-            '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
-            '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
-            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
-            '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
-        ]);
     }
 
     /**

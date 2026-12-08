@@ -10,6 +10,7 @@ import PayslipsTable from './components/PayslipsTable';
 import ProjectAddendaPage from './components/ProjectAddendaPage';
 import ProjectFormPage from './components/ProjectFormPage';
 import ProjectsTable from './components/ProjectsTable';
+import ProjectStatementsPage from './components/ProjectStatementsPage';
 import RolesTable from './components/RolesTable';
 import SlidesTable from './components/SlidesTable';
 import VisitsTable from './components/VisitsTable';
@@ -101,6 +102,16 @@ export default function AppRoutes() {
                             <RequireAuth>
                                 <RequirePermission permission="Project">
                                     <ProjectAddendaPage />
+                                </RequirePermission>
+                            </RequireAuth>
+                        }
+                    />
+                    <Route
+                        path="projects/:id/statements"
+                        element={
+                            <RequireAuth>
+                                <RequirePermission permission="Statement">
+                                    <ProjectStatementsPage />
                                 </RequirePermission>
                             </RequireAuth>
                         }

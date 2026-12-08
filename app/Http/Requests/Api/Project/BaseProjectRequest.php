@@ -10,6 +10,7 @@ use App\Enums\ProjectGroupEnum;
 use App\Enums\ProjectTypeEnum;
 use App\Enums\ProvinceEnum;
 use App\Rules\JalaliDate;
+use App\Support\Digits;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -42,20 +43,13 @@ abstract class BaseProjectRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $replace = [
-            '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
-            '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
-            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
-            '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
-        ];
-
         $dates = [];
 
         foreach (self::DATE_FIELDS as $field) {
             $value = $this->input($field);
 
             if (is_string($value)) {
-                $dates[$field] = strtr(trim($value), $replace);
+                $dates[$field] = Digits::toEnglish(trim($value));
             }
         }
 

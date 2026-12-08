@@ -2,18 +2,7 @@ import DatePicker from 'react-multi-date-picker';
 import persian from 'react-date-object/calendars/persian';
 import persian_fa from 'react-date-object/locales/persian_fa';
 import { Box, TextField as MuiTextField } from '@mui/material';
-
-const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
-
-/**
- * تاریخ شمسی انتخاب‌شده را به صورت رشته انگلیسی Y-m-d برمی‌گرداند.
- */
-function toEnglishDigits(value) {
-    return String(value ?? '').replace(
-        /[۰-۹]/g,
-        (digit) => String(persianDigits.indexOf(digit)),
-    );
-}
+import { toEnglishDigits } from '../jalali';
 
 export default function JalaliDatePicker({ label, value, onChange, size = 'small' }) {
     return (

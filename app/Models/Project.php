@@ -132,6 +132,11 @@ class Project extends Model
         return $this->hasMany(Addendum::class);
     }
 
+    public function statements(): HasMany
+    {
+        return $this->hasMany(Statement::class);
+    }
+
     /**
      * مجموع مدت الحاقیه‌ها به ماه.
      */

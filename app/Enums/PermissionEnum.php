@@ -11,6 +11,7 @@ enum PermissionEnum
     case Link;
     case Employer;
     case Project;
+    case Statement;
     case UserIndex;
     case UserManager;
     case Payslip;

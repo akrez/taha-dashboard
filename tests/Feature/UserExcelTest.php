@@ -6,6 +6,7 @@ use App\Exports\UsersExport;
 use App\Models\Permission;
 use App\Models\User;
 use App\Services\UserImportService;
+use App\Support\Digits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
@@ -45,8 +46,8 @@ class UserExcelTest extends TestCase
 
     public function test_persian_and_arabic_digits_are_converted_to_english()
     {
-        $this->assertEquals('1234567890', $this->importService->toEnglishDigits('۱۲۳۴۵۶۷۸۹۰'));
-        $this->assertEquals('1234567890', $this->importService->toEnglishDigits('١٢٣٤٥٦٧٨٩٠'));
+        $this->assertEquals('1234567890', Digits::toEnglish('۱۲۳۴۵۶۷۸۹۰'));
+        $this->assertEquals('1234567890', Digits::toEnglish('١٢٣٤٥٦٧٨٩٠'));
     }
 
     public function test_validation_fails_when_national_code_is_missing_or_invalid()

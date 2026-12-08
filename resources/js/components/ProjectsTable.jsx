@@ -26,9 +26,11 @@ import {
     Add as AddIcon,
     Edit as EditIcon,
     PlaylistAdd as AddendaIcon,
+    RequestQuote as StatementIcon,
     Search as SearchIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
+import { can } from '../auth';
 
 function apiError(error, fallback = 'خطایی رخ داد.') {
     const errors = error.response?.data?.errors;
@@ -256,6 +258,16 @@ export default function ProjectsTable() {
                                                         <AddendaIcon fontSize="small" />
                                                     </IconButton>
                                                 </Tooltip>
+                                                {can('Statement') && (
+                                                    <Tooltip title="صورت وضعیت">
+                                                        <IconButton
+                                                            size="small"
+                                                            onClick={() => navigate(`/projects/${project.id}/statements`)}
+                                                        >
+                                                            <StatementIcon fontSize="small" />
+                                                        </IconButton>
+                                                    </Tooltip>
+                                                )}
                                                 <Tooltip title="ویرایش">
                                                     <IconButton
                                                         size="small"
