@@ -15,24 +15,27 @@ use App\Models\Statement;
 use App\Models\StatementItem;
 use App\Services\StatementService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class StatementController extends Controller
 {
     public function __construct(private readonly StatementService $statements) {}
 
-    public function index(Project $project): JsonResponse
+    public function index(Request $request, Project $project): JsonResponse
     {
-        return StatementResource::collection($this->statements->index($project))
-            ->additional([
-                'project' => [
-                    'id' => $project->id,
-                    'internal_code' => $project->internal_code,
-                    'project_name' => $project->project_name,
-                    'project_group' => $project->project_group?->name,
-                    'project_group_trans' => $project->project_group?->trans(),
-                ],
-                'item_types' => StatementItemTypeEnum::collection(),
-            ])
+        $search = trim((string) $request->query('search', ''));
+
+        return StatementResource::collection($this->statements->index($project, $search))
+            ->additional($this->meta($project))
+            ->response();
+    }
+
+    public function show(Statement $statement): JsonResponse
+    {
+        $statement = $this->statements->show($statement);
+
+        return (new StatementResource($statement))
+            ->additional($this->meta($statement->project))
             ->response();
     }
 
@@ -73,5 +76,24 @@ class StatementController extends Controller
         $this->statements->deleteItem($statementItem);
 
         return response()->json(['message' => 'ردیف صورت وضعیت حذف شد.']);
+    }
+
+    /**
+     * مشخصات پروژه و انواع ردیف‌ها برای صفحات لیست و جزئیات صورت وضعیت.
+     *
+     * @return array<string, mixed>
+     */
+    private function meta(Project $project): array
+    {
+        return [
+            'project' => [
+                'id' => $project->id,
+                'internal_code' => $project->internal_code,
+                'project_name' => $project->project_name,
+                'project_group' => $project->project_group?->name,
+                'project_group_trans' => $project->project_group?->trans(),
+            ],
+            'item_types' => StatementItemTypeEnum::collection(),
+        ];
     }
 }

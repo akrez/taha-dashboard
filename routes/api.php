@@ -69,6 +69,7 @@ Route::middleware('auth:api')->group(function () use ($permission, $superAdmin) 
     Route::middleware($permission(PermissionEnum::Statement))->controller(StatementController::class)->group(function () {
         Route::get('/projects/{project}/statements', 'index');
         Route::post('/projects/{project}/statements', 'store');
+        Route::get('/statements/{statement}', 'show');
         Route::put('/statements/{statement}', 'update');
         Route::post('/statements/{statement}/items', 'storeItem');
         Route::put('/statement-items/{statementItem}', 'updateItem');

@@ -18,6 +18,10 @@ class StatementResource extends JsonResource
             'statement_number' => $this->statement_number,
             'statement_date' => $this->statement_date,
             'items' => StatementItemResource::collection($this->whenLoaded('items')),
+            'items_count' => $this->when(
+                $this->items_count !== null || $this->relationLoaded('items'),
+                fn () => (int) ($this->items_count ?? $this->items->count()),
+            ),
             'submitted_total' => $this->whenLoaded(
                 'items',
                 fn () => (int) $this->items->sum('submitted_price'),

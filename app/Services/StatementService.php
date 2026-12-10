@@ -5,22 +5,41 @@ namespace App\Services;
 use App\Models\Project;
 use App\Models\Statement;
 use App\Models\StatementItem;
+use App\Support\Digits;
 use Illuminate\Database\Eloquent\Collection;
 
 class StatementService
 {
     /**
-     * همهٔ صورت وضعیت‌های یک پروژه همراه ردیف‌ها.
+     * همهٔ صورت وضعیت‌های یک پروژه همراه ردیف‌ها، با جستجوی اختیاری روی شماره و تاریخ.
      *
      * @return Collection<int, Statement>
      */
-    public function index(Project $project): Collection
+    public function index(Project $project, ?string $search = null): Collection
     {
+        $rawSearch = trim((string) $search);
+        $englishSearch = Digits::toEnglish($rawSearch);
+
         return $project->statements()
             ->with('items')
+            ->when($rawSearch !== '', function ($query) use ($rawSearch, $englishSearch) {
+                $query->where(function ($query) use ($rawSearch, $englishSearch) {
+                    $query->where('statement_number', 'like', "%{$rawSearch}%")
+                        ->orWhere('statement_number', 'like', "%{$englishSearch}%")
+                        ->orWhere('statement_date', 'like', "%{$englishSearch}%");
+                });
+            })
             ->orderBy('statement_number')
             ->orderBy('id')
             ->get();
+    }
+
+    /**
+     * جزئیات یک صورت وضعیت همراه پروژه و ردیف‌ها.
+     */
+    public function show(Statement $statement): Statement
+    {
+        return $statement->load(['project', 'items']);
     }
 
     /**

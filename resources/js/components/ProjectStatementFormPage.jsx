@@ -6,7 +6,6 @@ import {
     Button,
     Card,
     CardContent,
-    Chip,
     CircularProgress,
     IconButton,
     Stack,
@@ -17,32 +16,16 @@ import {
     ArrowBack as ArrowBackIcon,
     Check as SaveIcon,
 } from '@mui/icons-material';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import JalaliDatePicker from './JalaliDatePicker';
-
-function apiError(error, fallback = 'خطایی رخ داد.') {
-    const errors = error.response?.data?.errors;
-
-    if (errors) {
-        const first = Object.values(errors)[0];
-
-        if (Array.isArray(first) && first.length) {
-            return first[0];
-        }
-
-        if (typeof first === 'string') {
-            return first;
-        }
-    }
-
-    return error.response?.data?.message ?? fallback;
-}
+import { apiError, StatementProjectChips } from './statementHelpers';
 
 export default function ProjectStatementFormPage() {
     const { id, statementId } = useParams();
+    const location = useLocation();
     const navigate = useNavigate();
     const isEdit = Boolean(statementId);
-    const backTo = `/projects/${id}/statements`;
+    const backTo = location.state?.from || `/projects/${id}/statements`;
 
     const [project, setProject] = useState(null);
     const [statementNumber, setStatementNumber] = useState('');
@@ -57,21 +40,21 @@ export default function ProjectStatementFormPage() {
         setLoadError('');
 
         try {
-            const { data } = await axios.get(`/api/projects/${id}/statements`);
-
-            setProject(data.project ?? null);
-
             if (isEdit) {
-                const statement = (data.data ?? []).find(
-                    (item) => String(item.id) === String(statementId),
-                );
+                const { data } = await axios.get(`/api/statements/${statementId}`);
+                const statement = data.data ?? null;
 
-                if (!statement) {
+                setProject(data.project ?? null);
+
+                if (!statement || String(statement.project_id) !== String(id)) {
                     setLoadError('صورت وضعیت مورد نظر یافت نشد.');
                 } else {
                     setStatementNumber(statement.statement_number ?? '');
                     setStatementDate(statement.statement_date ?? '');
                 }
+            } else {
+                const { data } = await axios.get(`/api/projects/${id}/statements`);
+                setProject(data.project ?? null);
             }
         } catch (err) {
             setLoadError(apiError(err, 'بارگذاری اطلاعات صورت وضعیت ناموفق بود.'));
@@ -145,28 +128,7 @@ export default function ProjectStatementFormPage() {
                     </Box>
                 </Stack>
 
-                {project && (
-                    <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
-                        <Chip
-                            color="secondary"
-                            variant="outlined"
-                            label={`کد سپهر: ${project.internal_code || '—'}`}
-                            sx={{ '& .MuiChip-label': { fontSize: '0.9375rem', fontWeight: 500 } }}
-                        />
-                        <Chip
-                            color="secondary"
-                            variant="outlined"
-                            label={`نام پروژه: ${project.project_name || '—'}`}
-                            sx={{ '& .MuiChip-label': { fontSize: '0.9375rem', fontWeight: 500 } }}
-                        />
-                        <Chip
-                            color="secondary"
-                            variant="outlined"
-                            label={`نوع گروه: ${project.project_group_trans || project.project_group || '—'}`}
-                            sx={{ '& .MuiChip-label': { fontSize: '0.9375rem', fontWeight: 500 } }}
-                        />
-                    </Stack>
-                )}
+                <StatementProjectChips project={project} sx={{ mb: 2 }} />
 
                 {loadError && (
                     <Alert severity="error" sx={{ mt: 2 }}>

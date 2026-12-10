@@ -9,6 +9,7 @@ import PayslipUploadPage from './components/PayslipUploadPage';
 import PayslipsTable from './components/PayslipsTable';
 import ProjectAddendaPage from './components/ProjectAddendaPage';
 import ProjectFormPage from './components/ProjectFormPage';
+import ProjectStatementDetailPage from './components/ProjectStatementDetailPage';
 import ProjectStatementFormPage from './components/ProjectStatementFormPage';
 import ProjectsTable from './components/ProjectsTable';
 import ProjectStatementsPage from './components/ProjectStatementsPage';
@@ -123,6 +124,16 @@ export default function AppRoutes() {
                             <RequireAuth>
                                 <RequirePermission permission="Statement">
                                     <ProjectStatementFormPage />
+                                </RequirePermission>
+                            </RequireAuth>
+                        }
+                    />
+                    <Route
+                        path="projects/:id/statements/:statementId"
+                        element={
+                            <RequireAuth>
+                                <RequirePermission permission="Statement">
+                                    <ProjectStatementDetailPage />
                                 </RequirePermission>
                             </RequireAuth>
                         }

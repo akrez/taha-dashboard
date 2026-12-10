@@ -182,15 +182,69 @@ class StatementTest extends TestCase
         $response->assertOk();
         $response->assertJsonPath('project.id', $this->project->id);
         $response->assertJsonCount(2, 'data.0.items');
+        $response->assertJsonPath('data.0.items_count', 2);
         $response->assertJsonPath('data.0.submitted_total', 3000);
         $response->assertJsonPath('data.0.approved_total', 2300);
     }
 
+    public function test_statements_index_can_be_searched_by_number_or_date()
+    {
+        $this->project->statements()->create([
+            'statement_number' => '12',
+            'statement_date' => '1404-01-15',
+        ]);
+        $this->project->statements()->create([
+            'statement_number' => '34',
+            'statement_date' => '1404-05-20',
+        ]);
+
+        $this->getJson("/api/projects/{$this->project->id}/statements?search=۱۲")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.statement_number', '12');
+
+        $this->getJson("/api/projects/{$this->project->id}/statements?search=1404-05")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.statement_number', '34');
+    }
+
+    public function test_single_statement_can_be_viewed_with_items_and_project_meta()
+    {
+        $statement = $this->project->statements()->create([
+            'statement_number' => '5',
+            'statement_date' => '1404-03-10',
+        ]);
+
+        $statement->items()->create([
+            'type' => StatementItemTypeEnum::Studies,
+            'submitted_price' => 4000,
+            'approved_price' => 3500,
+        ]);
+
+        $this->getJson("/api/statements/{$statement->id}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $statement->id)
+            ->assertJsonPath('data.statement_number', '5')
+            ->assertJsonPath('data.items_count', 1)
+            ->assertJsonPath('data.submitted_total', 4000)
+            ->assertJsonPath('data.approved_total', 3500)
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('project.id', $this->project->id)
+            ->assertJsonStructure(['item_types']);
+    }
+
     public function test_statements_require_the_statement_permission()
     {
+        $statement = $this->project->statements()->create([
+            'statement_number' => '1',
+            'statement_date' => '1404-01-01',
+        ]);
+
         $user = User::factory()->create();
         Sanctum::actingAs($user, [], 'api');
 
         $this->getJson("/api/projects/{$this->project->id}/statements")->assertStatus(403);
+        $this->getJson("/api/statements/{$statement->id}")->assertStatus(403);
     }
 }
