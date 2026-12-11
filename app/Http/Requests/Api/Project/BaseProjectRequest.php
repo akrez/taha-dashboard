@@ -59,11 +59,29 @@ abstract class BaseProjectRequest extends FormRequest
     }
 
     /**
+     * قواعد مشترک «کد داخلی سپهر» در ایجاد، ویرایش و ورود اکسل.
+     *
+     * @return list<string>
+     */
+    public static function internalCodeRules(): array
+    {
+        return ['required', 'digits:8'];
+    }
+
+    /**
      * مبالغ ریالی/ارزی به‌صورت عدد صحیح (بدون اعشار) ذخیره می‌شوند.
      *
      * @return list<string>
      */
     protected function amountRules(): array
+    {
+        return self::defaultAmountRules();
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function defaultAmountRules(): array
     {
         return [
             'nullable',
@@ -74,12 +92,14 @@ abstract class BaseProjectRequest extends FormRequest
     }
 
     /**
-     * قواعد مشترک ایجاد و ویرایش پروژه؛ فقط یکتایی «کد داخلی سپهر» بین این دو متفاوت است.
+     * قواعد اعتبارسنجی فیلدهای پروژه (قابل استفاده در درخواست‌ها و ورود اکسل).
      *
      * @return array<string, mixed>
      */
-    protected function sharedRules(): array
+    public static function projectRules(): array
     {
+        $amountRules = self::defaultAmountRules();
+
         return [
             'project_name' => [
                 'required',
@@ -107,21 +127,23 @@ abstract class BaseProjectRequest extends FormRequest
                 'exists:employers,id',
             ],
 
+            'workshop_address' => ['nullable', 'string', 'max:255'],
+
             // مبالغ (عدد صحیح بدون اعشار)
-            'initial_amount_rials' => $this->amountRules(),
+            'initial_amount_rials' => $amountRules,
 
-            'initial_amount_currency' => $this->amountRules(),
+            'initial_amount_currency' => $amountRules,
 
-            'aggregate_amount_rials' => $this->amountRules(),
+            'aggregate_amount_rials' => $amountRules,
 
-            'aggregate_amount_currency' => $this->amountRules(),
+            'aggregate_amount_currency' => $amountRules,
 
             'currency_unit' => [
                 'nullable',
                 Rule::in(CurrencyUnitEnum::names()),
             ],
 
-            'remaining_amount' => $this->amountRules(),
+            'remaining_amount' => $amountRules,
 
             // اطلاعات زمانی (شمسی، Y-m-d)
             'contract_date' => ['nullable', new JalaliDate],
@@ -213,6 +235,16 @@ abstract class BaseProjectRequest extends FormRequest
                 Rule::in(ActivityStatusEnum::names()),
             ],
         ];
+    }
+
+    /**
+     * قواعد مشترک ایجاد و ویرایش پروژه؛ فقط یکتایی «کد داخلی سپهر» بین این دو متفاوت است.
+     *
+     * @return array<string, mixed>
+     */
+    protected function sharedRules(): array
+    {
+        return self::projectRules();
     }
 
     /**

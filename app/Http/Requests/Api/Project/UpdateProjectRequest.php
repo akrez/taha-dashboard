@@ -15,8 +15,7 @@ class UpdateProjectRequest extends BaseProjectRequest
 
         return [
             'internal_code' => [
-                'required',
-                'digits:8',
+                ...self::internalCodeRules(),
                 Rule::unique('projects', 'internal_code')->ignore($project),
             ],
 
