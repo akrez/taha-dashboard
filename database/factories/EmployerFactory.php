@@ -15,7 +15,7 @@ class EmployerFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->company(),
+            'name' => fake()->unique()->company(),
             'representative_name' => fake()->name(),
             'address' => fake()->address(),
             'phone' => fake()->numerify('021########'),

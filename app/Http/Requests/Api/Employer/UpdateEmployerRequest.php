@@ -2,39 +2,25 @@
 
 namespace App\Http\Requests\Api\Employer;
 
-use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
-class UpdateEmployerRequest extends FormRequest
+class UpdateEmployerRequest extends BaseEmployerRequest
 {
-    /**
-     * The route is already guarded by the Employer permission middleware.
-     */
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /**
      * @return array<string, mixed>
      */
     public function rules(): array
     {
-        return [
-            'name' => ['required', 'string', 'max:255'],
-            'representative_name' => ['nullable', 'string', 'max:255'],
-            'address' => ['nullable', 'string', 'max:255'],
-            'phone' => ['nullable', 'digits_between:1,30'],
-            'is_active' => ['nullable', 'boolean'],
-        ];
-    }
+        $employer = $this->route('employer');
 
-    /**
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
         return [
-            'phone.digits_between' => 'شماره تماس باید فقط شامل عدد باشد (حداکثر ۳۰ رقم).',
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('employers', 'name')->ignore($employer),
+            ],
+            ...$this->sharedRules(),
         ];
     }
 }
