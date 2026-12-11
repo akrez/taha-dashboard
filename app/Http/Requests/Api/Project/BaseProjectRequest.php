@@ -224,23 +224,23 @@ abstract class BaseProjectRequest extends FormRequest
     {
         return [
             // مشخصات کلی قراردادی
-            'internal_code' => 'کد داخلی سپهر',
-            'project_name' => 'پروژه',
-            'contract_number' => 'شماره قرارداد',
+            'internal_code' => __('validation.attributes.internal_code'),
+            'project_name' => __('validation.attributes.project_name'),
+            'contract_number' => __('validation.attributes.contract_number'),
             'plan_code' => 'کد طرح',
             'field' => 'رشته',
             'specialization' => 'گرایش',
-            'project_dimension' => 'حجم / طول / ابعاد پروژه',
-            'unit' => 'واحد',
-            'country' => 'کشور',
-            'province' => 'استان',
-            'county' => 'شهرستان',
+            'project_dimension' => __('validation.attributes.project_dimension'),
+            'unit' => __('validation.attributes.unit'),
+            'country' => __('validation.attributes.country'),
+            'province' => __('validation.attributes.province'),
+            'county' => __('validation.attributes.county'),
             'nature' => 'ماهیت',
 
             // اطلاعات ریالی پروژه
-            'initial_amount_rials' => 'مبلغ اولیه ریالی',
-            'initial_amount_currency' => 'مبلغ اولیه ارزی',
-            'currency_unit' => 'واحد ارزی',
+            'initial_amount_rials' => __('validation.attributes.initial_amount_rials'),
+            'initial_amount_currency' => __('validation.attributes.initial_amount_currency'),
+            'currency_unit' => __('validation.attributes.currency_unit'),
             'remaining_amount' => 'مبلغ مانده',
 
             // مبلغ قرارداد براساس آخرین الحاقیه
@@ -248,37 +248,37 @@ abstract class BaseProjectRequest extends FormRequest
             'aggregate_amount_currency' => 'مبلغ قرارداد ارزی',
 
             // اطلاعات زمانی پروژه
-            'contract_date' => 'تاریخ انعقاد قرارداد',
-            'notification_date' => 'تاریخ ابلاغ قرارداد',
-            'project_start_date' => 'تاریخ شروع پروژه',
-            'initial_contract_duration' => 'مدت اولیه قرارداد به ماه',
-            'contract_end_date' => 'تاریخ خاتمه قرارداد',
+            'contract_date' => __('validation.attributes.contract_date'),
+            'notification_date' => __('validation.attributes.notification_date'),
+            'project_start_date' => __('validation.attributes.project_start_date'),
+            'initial_contract_duration' => __('validation.attributes.initial_contract_duration'),
+            'contract_end_date' => __('validation.attributes.contract_end_date'),
             'extended_contract_duration' => 'مدت قرارداد تمدید شده به ماه',
             'extended_contract_end_date' => 'تاریخ خاتمه پس از تمدید',
 
             // اطلاعات فنی پروژه
-            'contract_type' => 'نوع قرارداد',
+            'contract_type' => __('validation.attributes.contract_type'),
             'acquisition_method' => 'نحوه اخذ',
             'status_code' => 'شناسه وضعیت',
             'base_index' => 'شاخص مبنا',
             'base_year' => 'سال مبنا',
-            'project_type' => 'نوع پروژه',
-            'project_group' => 'گروه پروژه',
+            'project_type' => __('validation.attributes.project_type'),
+            'project_group' => __('validation.attributes.project_group'),
 
             // ذینفعان پروژه
             'ministry' => 'وزارتخانه',
-            'employer_id' => 'کارفرما',
+            'employer_id' => __('validation.attributes.employer_id'),
             'consultant' => 'مشاور',
-            'workshop_address' => 'آدرس کارگاه',
+            'workshop_address' => __('validation.attributes.workshop_address'),
 
             // سایر
             'contract_status' => 'وضعیت قرارداد',
             'project_status' => 'وضعیت پروژه',
-            'is_civil' => 'وضعیت عمرانی پروژه',
-            'activity_status' => 'وضعیت فعالیت قرارداد',
+            'is_civil' => __('validation.attributes.is_civil'),
+            'activity_status' => __('validation.attributes.activity_status'),
 
             // وضعیت پروژه در سیستم
-            'is_active' => 'وضعیت پروژه در سیستم',
+            'is_active' => __('validation.attributes.is_active'),
         ];
     }
 }
