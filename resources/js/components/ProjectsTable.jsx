@@ -8,6 +8,10 @@ import {
     CardContent,
     Chip,
     CircularProgress,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogTitle,
     IconButton,
     InputAdornment,
     Stack,
@@ -24,30 +28,62 @@ import {
 } from '@mui/material';
 import {
     Add as AddIcon,
+    Download as DownloadIcon,
     EditOutlined as EditIcon,
     PlaylistAddOutlined as AddendaIcon,
     RequestQuoteOutlined as StatementIcon,
     Search as SearchIcon,
+    UploadFile as UploadIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { can } from '../auth';
 
-function apiError(error, fallback = 'خطایی رخ داد.') {
+function apiErrors(error, fallback = 'خطایی رخ داد.') {
     const errors = error.response?.data?.errors;
 
     if (errors) {
-        const first = Object.values(errors)[0];
+        const messages = Object.values(errors).flat().filter(Boolean);
 
-        if (Array.isArray(first) && first.length) {
-            return first[0];
-        }
-
-        if (typeof first === 'string') {
-            return first;
+        if (messages.length) {
+            return messages;
         }
     }
 
-    return error.response?.data?.message ?? fallback;
+    return [error.response?.data?.message ?? fallback];
+}
+
+function apiError(error, fallback = 'خطایی رخ داد.') {
+    return apiErrors(error, fallback)[0];
+}
+
+function responseFileName(headers) {
+    const disposition = headers['content-disposition'] ?? '';
+    const utfName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+    const plainName = disposition.match(/filename="?([^";]+)"?/i)?.[1];
+
+    return utfName
+        ? decodeURIComponent(utfName)
+        : plainName ?? `projects-${new Date().toISOString().slice(0, 10)}.xlsx`;
+}
+
+function ErrorAlert({ messages, sx }) {
+    if (!messages.length) {
+        return null;
+    }
+
+    return (
+        <Alert severity="error" sx={sx}>
+            {messages.length === 1 ? (
+                messages[0]
+            ) : (
+                <Box component="ul" sx={{ m: 0, pr: 2 }}>
+                    {messages.map((message, index) => (
+                        <li key={`${message}-${index}`}>{message}</li>
+                    ))}
+                </Box>
+            )}
+        </Alert>
+    );
 }
 
 function formatMoney(value) {
@@ -60,12 +96,21 @@ function formatMoney(value) {
 
 export default function ProjectsTable() {
     const navigate = useNavigate();
+    const canManageProjects = can('Project');
+
     const [projects, setProjects] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [statusError, setStatusError] = useState('');
     const [statusSavingId, setStatusSavingId] = useState(null);
     const [search, setSearch] = useState('');
+
+    const [dialogOpen, setDialogOpen] = useState(false);
+    const [file, setFile] = useState(null);
+    const [importing, setImporting] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    const [formError, setFormError] = useState([]);
+    const [result, setResult] = useState(null);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -112,20 +157,122 @@ export default function ProjectsTable() {
         }
     };
 
+    const openImportDialog = () => {
+        setFile(null);
+        setFormError([]);
+        setDialogOpen(true);
+    };
+
+    const closeImportDialog = () => {
+        if (!importing) {
+            setDialogOpen(false);
+        }
+    };
+
+    const exportProjects = async () => {
+        setExporting(true);
+        setError('');
+
+        try {
+            const response = await axios.get('/api/projects/export', { responseType: 'blob' });
+            const url = URL.createObjectURL(response.data);
+            const link = document.createElement('a');
+
+            link.href = url;
+            link.download = responseFileName(response.headers);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        } catch (err) {
+            setError(apiError(err, 'دریافت خروجی پروژه‌ها ناموفق بود.'));
+        } finally {
+            setExporting(false);
+        }
+    };
+
+    const importProjects = async (event) => {
+        event.preventDefault();
+
+        if (!file) {
+            setFormError(['فایل اکسل را انتخاب کنید.']);
+            return;
+        }
+
+        const payload = new FormData();
+        payload.append('file', file);
+
+        setImporting(true);
+        setFormError([]);
+
+        try {
+            const response = await axios.post('/api/projects/import', payload);
+
+            setResult(response.data.data);
+            setError('');
+            setDialogOpen(false);
+            await load();
+        } catch (err) {
+            setFormError(apiErrors(err, 'ورود اطلاعات پروژه‌ها ناموفق بود.'));
+        } finally {
+            setImporting(false);
+        }
+    };
+
     return (
         <Card>
             <CardContent>
-                <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+                <Box
+                    sx={{
+                        display: 'flex',
+                        alignItems: { xs: 'flex-start', sm: 'center' },
+                        justifyContent: 'space-between',
+                        flexDirection: { xs: 'column', sm: 'row' },
+                        gap: 2,
+                        mb: 2,
+                    }}
+                >
                     <Typography variant="h6">پروژه‌ها</Typography>
-                    <Button
-                        variant="contained"
-                        startIcon={<AddIcon />}
-                        onClick={() => navigate('/projects/create')}
-                        sx={{ ml: 'auto' }}
-                    >
-                        پروژه جدید
-                    </Button>
+                    {canManageProjects && (
+                        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                            <Button
+                                variant="outlined"
+                                startIcon={exporting ? <CircularProgress size={18} /> : <DownloadIcon />}
+                                onClick={exportProjects}
+                                disabled={exporting}
+                            >
+                                خروجی Excel
+                            </Button>
+                            <Button
+                                variant="outlined"
+                                startIcon={<UploadIcon />}
+                                onClick={openImportDialog}
+                            >
+                                ورود فایل
+                            </Button>
+                            <Button
+                                variant="contained"
+                                startIcon={<AddIcon />}
+                                onClick={() => navigate('/projects/create')}
+                            >
+                                پروژه جدید
+                            </Button>
+                        </Stack>
+                    )}
                 </Box>
+
+                {result && (
+                    <Alert severity="success" sx={{ mb: 2 }} onClose={() => setResult(null)}>
+                        <Typography variant="body2" sx={{ mb: 1 }}>
+                            فایل پروژه‌ها با موفقیت پردازش شد.
+                        </Typography>
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                            <Chip size="small" label={`کل ردیف‌ها: ${result.total_rows}`} />
+                            <Chip size="small" label={`ایجادشده: ${result.created_projects}`} />
+                            <Chip size="small" label={`به‌روزشده: ${result.updated_projects}`} />
+                        </Box>
+                    </Alert>
+                )}
 
                 <Box sx={{ mb: 2, maxWidth: 420 }}>
                     <TextField
@@ -292,6 +439,65 @@ export default function ProjectsTable() {
                     </Table>
                 </TableContainer>
             </CardContent>
+
+            <Dialog
+                open={dialogOpen}
+                onClose={closeImportDialog}
+                fullWidth
+                maxWidth="sm"
+                slotProps={{ paper: { component: 'form', onSubmit: importProjects } }}
+            >
+                <DialogTitle>ورود فایل پروژه‌ها</DialogTitle>
+                <DialogContent>
+                    <ErrorAlert messages={formError} sx={{ mb: 2 }} />
+
+                    <Button
+                        component="label"
+                        variant="outlined"
+                        startIcon={<UploadIcon />}
+                        disabled={importing}
+                    >
+                        انتخاب فایل
+                        <input
+                            type="file"
+                            accept=".xlsx,.xls,.csv"
+                            hidden
+                            onChange={(event) => {
+                                setFile(event.target.files?.[0] ?? null);
+                                setFormError([]);
+                            }}
+                        />
+                    </Button>
+
+                    <Typography variant="body2" color={file ? 'text.primary' : 'text.secondary'} sx={{ mt: 1 }}>
+                        {file ? file.name : 'فرمت‌های مجاز: XLSX، XLS و CSV'}
+                    </Typography>
+
+                    <Alert severity="info" sx={{ mt: 2 }}>
+                        <Typography variant="body2" component="div">
+                            <Box component="ul" sx={{ my: 0, pr: 2 }}>
+                                <li>برای دریافت قالب استاندارد، از دکمه «خروجی Excel» استفاده کنید.</li>
+                                <li>کد داخلی سپهر شناسه یکتای پروژه است و باید دقیقاً ۸ رقم باشد.</li>
+                                <li>مقادیر خالی هنگام به‌روزرسانی جایگزین مقدار قبلی می‌شوند و پروژه‌های خارج از فایل بدون تغییر می‌مانند.</li>
+                                <li>در صورت نبود کارفرما در سیستم، کارفرمای جدید به‌صورت خودکار ایجاد می‌شود.</li>
+                            </Box>
+                        </Typography>
+                    </Alert>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={closeImportDialog} disabled={importing}>
+                        انصراف
+                    </Button>
+                    <Button
+                        type="submit"
+                        variant="contained"
+                        disabled={!file || importing}
+                        startIcon={importing ? <CircularProgress size={18} color="inherit" /> : <UploadIcon />}
+                    >
+                        {importing ? 'در حال پردازش…' : 'ورود فایل'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
         </Card>
     );
 }
