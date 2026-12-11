@@ -52,6 +52,8 @@ Route::middleware('auth:api')->group(function () use ($permission, $superAdmin) 
         Route::controller(ProjectController::class)->group(function () {
             Route::get('/projects', 'index');
             Route::get('/projects/options', 'options');
+            Route::get('/projects/export', 'export');
+            Route::post('/projects/import', 'import');
             Route::get('/projects/{project}', 'show');
             Route::post('/projects', 'store');
             Route::put('/projects/{project}', 'update');

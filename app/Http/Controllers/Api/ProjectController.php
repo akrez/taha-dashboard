@@ -10,14 +10,18 @@ use App\Enums\ProjectGroupEnum;
 use App\Enums\ProjectTypeEnum;
 use App\Enums\ProvinceEnum;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\Project\ImportProjectRequest;
 use App\Http\Requests\Api\Project\StoreProjectRequest;
 use App\Http\Requests\Api\Project\UpdateProjectRequest;
 use App\Http\Requests\Api\Project\UpdateProjectSystemStatusRequest;
 use App\Http\Resources\Api\Project\ProjectResource;
 use App\Models\Project;
+use App\Services\ProjectExportService;
+use App\Services\ProjectImportService;
 use App\Services\ProjectService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ProjectController extends Controller
 {
@@ -81,5 +85,26 @@ class ProjectController extends Controller
         $projects->updateSystemStatus($project, $request->boolean('is_active'));
 
         return (new ProjectResource($project->load('employer')))->response();
+    }
+
+    /**
+     * Export all projects to an Excel spreadsheet.
+     */
+    public function export(ProjectExportService $exports): BinaryFileResponse
+    {
+        return $exports->download();
+    }
+
+    /**
+     * Import projects from an Excel spreadsheet.
+     */
+    public function import(ImportProjectRequest $request, ProjectImportService $service): JsonResponse
+    {
+        $stats = $service->import($request->file('file'));
+
+        return response()->json([
+            'message' => 'اطلاعات با موفقیت پردازش و ثبت شد.',
+            'data' => $stats,
+        ]);
     }
 }
