@@ -66,4 +66,22 @@ trait Enum
 
         return null;
     }
+
+    /**
+     * Resolve an enum case from its translated label.
+     */
+    public static function fromTrans(?string $label): ?self
+    {
+        if ($label === '') {
+            return null;
+        }
+
+        foreach (self::cases() as $case) {
+            if ((string) $case->trans() === $label) {
+                return $case;
+            }
+        }
+
+        return null;
+    }
 }
