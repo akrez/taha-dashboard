@@ -548,7 +548,7 @@ export default function ProjectFormPage() {
                                     value={form.internal_code}
                                     onChange={setField('internal_code')}
                                     {...requiredErrorProps('internal_code')}
-                                    slotProps={{ htmlInput: { maxLength: 8, inputMode: 'numeric' } }}
+                                    slotProps={{ htmlInput: { maxLength: 9, inputMode: 'numeric' } }}
                                 />
                             </FieldCell>
                         </FormRow>

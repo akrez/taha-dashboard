@@ -65,7 +65,7 @@ abstract class BaseProjectRequest extends FormRequest
      */
     public static function internalCodeRules(): array
     {
-        return ['required', 'digits:8'];
+        return ['required', 'digits_between:7,9'];
     }
 
     /**

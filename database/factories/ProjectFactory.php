@@ -17,8 +17,8 @@ class ProjectFactory extends Factory
     {
         return [
             'internal_code' => str_pad(
-                (string) fake()->unique()->numberBetween(1, 99999999),
-                8,
+                (string) fake()->unique()->numberBetween(1, 999999999),
+                9,
                 '0',
                 STR_PAD_LEFT,
             ),
