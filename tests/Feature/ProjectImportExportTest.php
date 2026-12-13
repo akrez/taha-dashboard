@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\ActivityStatusEnum;
 use App\Enums\CivilStatusEnum;
 use App\Enums\ContractTypeEnum;
+use App\Enums\CountryEnum;
 use App\Enums\CurrencyUnitEnum;
 use App\Enums\PermissionEnum;
 use App\Enums\ProjectGroupEnum;
@@ -63,7 +64,7 @@ class ProjectImportExportTest extends TestCase
             'plan_code' => 'HIDDEN-PLAN',
             'project_dimension' => 12.50,
             'unit' => 'کیلومتر',
-            'country' => 'ایران',
+            'country' => CountryEnum::IRN,
             'province' => ProvinceEnum::THR,
             'county' => 'تهران',
             'employer_id' => $employer->id,

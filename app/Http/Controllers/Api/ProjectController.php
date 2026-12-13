@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Enums\ActivityStatusEnum;
 use App\Enums\CivilStatusEnum;
 use App\Enums\ContractTypeEnum;
+use App\Enums\CountryEnum;
 use App\Enums\CurrencyUnitEnum;
 use App\Enums\ProjectGroupEnum;
 use App\Enums\ProjectTypeEnum;
@@ -50,6 +51,7 @@ class ProjectController extends Controller
             'project_groups' => ProjectGroupEnum::collection(),
             'currency_units' => CurrencyUnitEnum::collection(),
             'provinces' => ProvinceEnum::collection(),
+            'countries' => CountryEnum::collection(),
         ]);
     }
 

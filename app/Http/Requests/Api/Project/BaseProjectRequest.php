@@ -5,6 +5,7 @@ namespace App\Http\Requests\Api\Project;
 use App\Enums\ActivityStatusEnum;
 use App\Enums\CivilStatusEnum;
 use App\Enums\ContractTypeEnum;
+use App\Enums\CountryEnum;
 use App\Enums\CurrencyUnitEnum;
 use App\Enums\ProjectGroupEnum;
 use App\Enums\ProjectTypeEnum;
@@ -222,7 +223,10 @@ abstract class BaseProjectRequest extends FormRequest
             ],
 
             // موقعیت جغرافیایی
-            'country' => ['nullable', 'string', 'max:10'],
+            'country' => [
+                'nullable',
+                Rule::in(CountryEnum::names()),
+            ],
             'province' => [
                 'nullable',
                 Rule::in(ProvinceEnum::names()),

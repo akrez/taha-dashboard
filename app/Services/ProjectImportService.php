@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\ActivityStatusEnum;
 use App\Enums\CivilStatusEnum;
 use App\Enums\ContractTypeEnum;
+use App\Enums\CountryEnum;
 use App\Enums\CurrencyUnitEnum;
 use App\Enums\ProjectGroupEnum;
 use App\Enums\ProjectTypeEnum;
@@ -29,6 +30,7 @@ class ProjectImportService
      */
     private const ENUM_FIELDS = [
         'province' => ProvinceEnum::class,
+        'country' => CountryEnum::class,
         'currency_unit' => CurrencyUnitEnum::class,
         'activity_status' => ActivityStatusEnum::class,
         'is_civil' => CivilStatusEnum::class,
@@ -222,7 +224,6 @@ class ProjectImportService
             'contract_number' => $this->nullableString($raw['contract_number']),
             'project_dimension' => $this->normalizeDecimalString($raw['project_dimension']),
             'unit' => $this->nullableString($raw['unit']),
-            'country' => $this->nullableString($raw['country']),
             'county' => $this->nullableString($raw['county']),
             'workshop_address' => $this->nullableString($raw['workshop_address']),
             'is_active' => boolval($this->nullableString($raw['is_active'])),

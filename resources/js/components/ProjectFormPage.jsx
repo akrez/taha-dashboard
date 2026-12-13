@@ -144,6 +144,7 @@ const emptyOptions = {
     project_groups: [],
     currency_units: [],
     provinces: [],
+    countries: [],
 };
 
 const TABS = [
@@ -263,6 +264,7 @@ export default function ProjectFormPage() {
                     project_groups: optionsRes.data.project_groups ?? [],
                     currency_units: optionsRes.data.currency_units ?? [],
                     provinces: optionsRes.data.provinces ?? [],
+                    countries: optionsRes.data.countries ?? [],
                 });
 
                 if (projectRes) {
@@ -606,11 +608,16 @@ export default function ProjectFormPage() {
                                 <TextField
                                     size="small"
                                     fullWidth
+                                    select
                                     label="کشور"
                                     value={form.country}
                                     onChange={setField('country')}
-                                    slotProps={{ htmlInput: { maxLength: 10 } }}
-                                />
+                                >
+                                    <MenuItem value="">انتخاب نشده</MenuItem>
+                                    {options.countries.map((country) => (
+                                        <MenuItem key={country.name} value={country.name}>{country.trans}</MenuItem>
+                                    ))}
+                                </TextField>
                             </FieldCell>
                             <FieldCell span={42} minWidth={190}>
                                 <TextField

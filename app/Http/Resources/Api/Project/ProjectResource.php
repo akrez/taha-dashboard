@@ -110,7 +110,8 @@ class ProjectResource extends JsonResource
             'is_civil' => $this->is_civil?->name,
 
             // موقعیت جغرافیایی
-            'country' => $this->country,
+            'country' => $this->country?->name,
+            'country_trans' => $this->country?->trans(),
             'province' => $this->province?->name,
             'province_trans' => $this->province?->trans(),
             'county' => $this->county,

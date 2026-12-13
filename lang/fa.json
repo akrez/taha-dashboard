@@ -254,6 +254,8 @@
     "enums.CurrencyUnitEnum.USD": "دلار",
     "enums.CurrencyUnitEnum.EUR": "یورو",
     "enums.CurrencyUnitEnum.CNY": "یوان",
+    "enums.CountryEnum.IRN": "ایران",
+    "enums.CountryEnum.IRQ": "عراق",
     "enums.ProvinceEnum.KHZ": "خوزستان",
     "enums.ProvinceEnum.THR": "تهران",
     "enums.ProvinceEnum.ILM": "ایلام",

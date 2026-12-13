@@ -101,7 +101,7 @@ class ProjectExportService
             $project->contract_number,
             $project->project_dimension,
             $project->unit,
-            $project->country,
+            $project->country?->trans(),
             $project->province?->trans(),
             $project->county,
             $project->employer?->name,

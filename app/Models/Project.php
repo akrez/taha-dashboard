@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ActivityStatusEnum;
 use App\Enums\CivilStatusEnum;
 use App\Enums\ContractTypeEnum;
+use App\Enums\CountryEnum;
 use App\Enums\CurrencyUnitEnum;
 use App\Enums\ProjectGroupEnum;
 use App\Enums\ProjectTypeEnum;
@@ -119,6 +120,7 @@ class Project extends Model
             'currency_unit' => CurrencyUnitEnum::class,
             'activity_status' => ActivityStatusEnum::class,
             'province' => ProvinceEnum::class,
+            'country' => CountryEnum::class,
         ];
     }
 
