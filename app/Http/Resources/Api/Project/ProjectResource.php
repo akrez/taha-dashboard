@@ -102,6 +102,7 @@ class ProjectResource extends JsonResource
             'status_code' => $this->status_code,
             'project_type' => $this->project_type?->name,
             'project_group' => $this->project_group?->name,
+            'project_group_trans' => $this->project_group?->trans(),
             'contract_status' => $this->contract_status,
             'project_status' => $this->project_status,
             'contract_type' => $this->contract_type?->name,
@@ -118,6 +119,7 @@ class ProjectResource extends JsonResource
 
             // وضعیت فعالیت
             'activity_status' => $this->activity_status?->name,
+            'activity_status_trans' => $this->activity_status?->trans(),
 
             // وضعیت پروژه در سیستم (فعال/غیرفعال)
             'is_active' => $this->is_active,

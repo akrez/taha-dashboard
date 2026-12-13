@@ -24,6 +24,7 @@ import { alpha } from '@mui/material/styles';
 import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import DashboardProjectsOverview from './DashboardProjectsOverview';
 import SlidesCarousel, { SLIDESHOW_HEIGHT } from './SlidesCarousel';
 import SlideshowSidebar from './SlideshowSidebar';
 
@@ -446,6 +447,9 @@ export default function DashboardIndex() {
             ) : (
                 <SlidesCarousel slides={slides} />
             )}
+
+            {/* بخش جزییات پروژه: شاخص‌های کلیدی، فیلترها، نقشه و جدول */}
+            <DashboardProjectsOverview />
 
             {/* عنوان بخش داشبورد مدیریتی و شاخص‌های کلیدی عملکرد */}
             <Box

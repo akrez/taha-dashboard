@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\Link\LinkResource;
+use App\Http\Resources\Api\Project\ProjectResource;
 use App\Http\Resources\Api\Slide\SlideResource;
 use App\Services\LinkService;
 use App\Services\ProjectService;
 use App\Services\SlideService;
 use App\Services\VisitService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class HomeController extends Controller
 {
@@ -34,10 +36,24 @@ class HomeController extends Controller
     }
 
     /**
-     * داده‌های نمودارهای واقعی داشبورد مدیریتی (KPI).
+     * داده‌های داشبورد مدیریتی (KPI): نمودارها به‌همراه بخش «جزییات پروژه».
+     *
+     * بخش جزییات پروژه با پارامترهای اختیاری «کشور» و «استان» فیلتر و با
+     * «صفحه» صفحه‌بندی می‌شود (۱۰ پروژه در هر صفحه).
      */
-    public function charts(): JsonResponse
+    public function charts(Request $request): JsonResponse
     {
-        return response()->json($this->projectService->dashboardCharts());
+        $data = $this->projectService->dashboardCharts(
+            $request->query('country'),
+            $request->query('province'),
+            perPage: 10,
+        );
+
+        // فهرست صفحه‌بندی‌شده را به ساختار استاندارد data/meta لاراول تبدیل می‌کند.
+        $data['projects'] = ProjectResource::collection($data['projects'])
+            ->response()
+            ->getData(true);
+
+        return response()->json($data);
     }
 }

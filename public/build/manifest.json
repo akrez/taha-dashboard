@@ -52,7 +52,7 @@
     "src": "node_modules/@fontsource/vazir/files/vazir-farsi-digits-900-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-DRCYV0lp.css",
+    "file": "assets/app-Zp9OWwQe.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -70,7 +70,7 @@
     ]
   },
   "resources/js/app.jsx": {
-    "file": "assets/app-HM_Eq5Kn.js",
+    "file": "assets/app-BCM_k8f7.js",
     "name": "app",
     "src": "resources/js/app.jsx",
     "isEntry": true,
