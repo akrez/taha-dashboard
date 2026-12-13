@@ -161,12 +161,31 @@ class ProjectService
             'data' => [(int) $inProgress, (int) ($activeTotal - $inProgress)],
         ];
 
+        // ۱۰ پروژه فعال با بیشترین مجموع «قیمت تاییدی» صورت‌وضعیت‌ها.
+        // پروژه‌های بدون صورت‌وضعیت هم با مقدار صفر در نظر گرفته می‌شوند.
+        $topApproved = Project::query()
+            ->where('projects.is_active', true)
+            ->leftJoin('statements', 'statements.project_id', '=', 'projects.id')
+            ->leftJoin('statement_items', 'statement_items.statement_id', '=', 'statements.id')
+            ->selectRaw('projects.project_name as project_name, COALESCE(SUM(statement_items.approved_price), 0) as approved_total')
+            ->groupBy('projects.id', 'projects.project_name')
+            ->orderByDesc('approved_total')
+            ->orderBy('projects.id')
+            ->limit(10)
+            ->get();
+
+        $topApprovedProjects = [
+            'labels' => $topApproved->pluck('project_name')->all(),
+            'data' => $topApproved->pluck('approved_total')->map(fn ($total) => (int) $total)->all(),
+        ];
+
         return [
             'projectsByGroup' => $projectsByGroup,
             'projectsByStatus' => $projectsByStatus,
             'projectsByCivil' => $projectsByCivil,
             'projectsByContract' => $projectsByContract,
             'projectsByActivity' => $projectsByActivity,
+            'topApprovedProjects' => $topApprovedProjects,
         ];
     }
 }

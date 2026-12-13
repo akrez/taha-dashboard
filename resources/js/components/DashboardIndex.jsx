@@ -10,6 +10,7 @@ import {
     Insights as InsightsIcon,
     Link as LinkIcon,
     PieChartOutlined as PieChartOutlineIcon,
+    TrendingUp as TrendingUpIcon,
 } from '@mui/icons-material';
 import {
     Box,
@@ -58,11 +59,38 @@ function integerAxis(data) {
     };
 }
 
-function PremiumCard({ title, subtitle, icon, badge, kpiTotal, kpiLabel, kpiCurrent, kpiCurrentLabel, gradient, children }) {
+/**
+ * نمایش خلاصهٔ مبلغ ریالی برای برچسب‌ها و محور نمودار.
+ */
+function formatRialCompact(value) {
+    const amount = Number(value) || 0;
+
+    if (amount >= 1_000_000_000) {
+        return `${(amount / 1_000_000_000).toLocaleString('fa-IR', { maximumFractionDigits: 1 })} میلیارد`;
+    }
+
+    if (amount >= 1_000_000) {
+        return `${(amount / 1_000_000).toLocaleString('fa-IR', { maximumFractionDigits: 1 })} میلیون`;
+    }
+
+    return amount.toLocaleString('fa-IR');
+}
+
+function rialAxis(data) {
+    return {
+        ...integerAxis(data),
+        valueFormatter: (value) =>
+            Number.isFinite(value) ? formatRialCompact(value) : '',
+    };
+}
+
+function PremiumCard({ title, subtitle, icon, badge, kpiTotal, kpiLabel, kpiCurrent, kpiCurrentLabel, gradient, gridColumn, gridRow, children }) {
     return (
         <Card
             sx={{
                 height: '100%',
+                gridColumn,
+                gridRow,
                 display: 'flex',
                 flexDirection: 'column',
                 borderRadius: 2.5,
@@ -263,10 +291,13 @@ export default function DashboardIndex() {
     const civilChart = chartData?.projectsByCivil ?? { labels: [], data: [] };
     const contractChart = chartData?.projectsByContract ?? { labels: [], data: [] };
     const activityChart = chartData?.projectsByActivity ?? { labels: [], data: [] };
+    const topApprovedChart = chartData?.topApprovedProjects ?? { labels: [], data: [] };
     const groupTotal = groupChart.data.reduce((acc, value) => acc + Number(value || 0), 0);
     const statusTotal = statusChart.data.reduce((acc, value) => acc + Number(value || 0), 0);
+    const topApprovedTotal = topApprovedChart.data.reduce((acc, value) => acc + Number(value || 0), 0);
     const groupYAxis = integerAxis(groupChart.data);
     const statusYAxis = integerAxis(statusChart.data);
+    const topApprovedYAxis = rialAxis(topApprovedChart.data);
 
     // نمودارهای دایره‌ای سومین کارت: عنوان، داده‌ها، رنگ‌ها و مجموع
     // هر نمودار یک خانوادهٔ رنگی متمایز با طیف روشن→تیره دارد تا سه نمودار
@@ -317,6 +348,10 @@ export default function DashboardIndex() {
                     <linearGradient id="kpiStatusGradient" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="#38bdf8" />
                         <stop offset="100%" stopColor="#0284c7" />
+                    </linearGradient>
+                    <linearGradient id="kpiApprovedGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#34d399" />
+                        <stop offset="100%" stopColor="#0f766e" />
                     </linearGradient>
                 </defs>
             </svg>
@@ -472,6 +507,8 @@ export default function DashboardIndex() {
                     icon={<BarChartIcon fontSize="small" />}
                     badge={`${Number(groupTotal).toLocaleString('fa-IR')} پروژه`}
                     gradient="linear-gradient(90deg, #0a1128 0%, #1d4ed8 100%)"
+                    gridColumn={{ xs: 'auto', md: '1' }}
+                    gridRow={{ xs: 'auto', md: 1 }}
                 >
                     {chartLoading ? (
                         <Box sx={{ width: '100%', height: 330, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -522,6 +559,8 @@ export default function DashboardIndex() {
                     icon={<InsightsIcon fontSize="small" />}
                     badge={`${Number(statusTotal).toLocaleString('fa-IR')} پروژه`}
                     gradient="linear-gradient(90deg, #1d4ed8 0%, #0284c7 100%)"
+                    gridColumn={{ xs: 'auto', md: '1' }}
+                    gridRow={{ xs: 'auto', md: 2 }}
                 >
                     {chartLoading ? (
                         <Box sx={{ width: '100%', height: 330, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -572,6 +611,8 @@ export default function DashboardIndex() {
                     icon={<PieChartOutlineIcon fontSize="small" />}
                     badge={`${Number(activeProjectsCount).toLocaleString('fa-IR')} پروژه`}
                     gradient="linear-gradient(90deg, #0284c7 0%, #0ea5e9 100%)"
+                    gridColumn={{ xs: 'auto', md: '2 / span 2' }}
+                    gridRow={{ xs: 'auto', md: 1 }}
                 >
                     {chartLoading ? (
                         <Box sx={{ width: '100%', height: 330, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -613,7 +654,7 @@ export default function DashboardIndex() {
                                         {pie.title}
                                     </Typography>
 
-                                    <Box sx={{ width: '100%', height: 180 }}>
+                                    <Box sx={{ width: '100%', height: 210 }}>
                                         <PieChart
                                             series={[{
                                                 data: pie.data,
@@ -627,7 +668,7 @@ export default function DashboardIndex() {
                                             }]}
                                             colors={pie.colors}
                                             hideLegend
-                                            height={180}
+                                            height={210}
                                             margin={{ top: 6, bottom: 6, left: 6, right: 6 }}
                                             slotProps={{
                                                 arcLabel: {
@@ -671,6 +712,58 @@ export default function DashboardIndex() {
                                     </Box>
                                 </Box>
                             ))}
+                        </Box>
+                    )}
+                </PremiumCard>
+
+                {/* نمودار جدید: بیشترین تایید از نظر کارفرما */}
+                <PremiumCard
+                    title="بیشترین تایید از نظر کارفرما"
+                    subtitle="۱۰ پروژه با بیشترین مجموع قیمت تاییدی صورت‌وضعیت‌ها"
+                    icon={<TrendingUpIcon fontSize="small" />}
+                    badge={`${formatRialCompact(topApprovedTotal)} ریال`}
+                    gradient="linear-gradient(90deg, #0f766e 0%, #10b981 100%)"
+                    gridColumn={{ xs: 'auto', md: '2 / span 2' }}
+                    gridRow={{ xs: 'auto', md: 2 }}
+                >
+                    {chartLoading ? (
+                        <Box sx={{ width: '100%', height: 330, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <CircularProgress size={32} />
+                        </Box>
+                    ) : (
+                        <Box sx={{ width: '100%', height: 330 }}>
+                            <BarChart
+                                height={330}
+                                xAxis={[{
+                                    scaleType: 'band',
+                                    data: topApprovedChart.labels.length ? topApprovedChart.labels : ['—'],
+                                    height: 112,
+                                    tickLabelInterval: () => true,
+                                    tickLabelStyle: { fontSize: 11, angle: -90, textAnchor: 'start', fill: '#ffffff', stroke: '#0a1128', strokeWidth: 3, paintOrder: 'stroke', strokeLinejoin: 'round', fontWeight: 800 },
+                                }]}
+                                yAxis={[topApprovedYAxis]}
+                                series={[
+                                    {
+                                        data: topApprovedChart.data.length ? topApprovedChart.data : [0],
+                                        color: '#10b981',
+                                        barLabel: (item) => formatRialCompact(item.value),
+                                        barLabelPlacement: 'outside',
+                                    },
+                                ]}
+                                hideLegend
+                                borderRadius={5}
+                                grid={{ horizontal: true }}
+                                margin={{ top: 20, bottom: 0, left: 30, right: 12 }}
+                                slotProps={{
+                                    barLabel: {
+                                        style: { fill: '#0f172a', fontWeight: 700, fontSize: 12 },
+                                    },
+                                }}
+                                sx={{
+                                    '& .MuiBarChart-element': { fill: 'url(#kpiApprovedGradient)' },
+                                    '& .MuiChartsGrid-line': { stroke: 'rgba(148, 163, 184, 0.25)' },
+                                }}
+                            />
                         </Box>
                     )}
                 </PremiumCard>
