@@ -38,14 +38,23 @@ class HomeController extends Controller
     /**
      * داده‌های داشبورد مدیریتی (KPI): نمودارها به‌همراه بخش «جزییات پروژه».
      *
-     * بخش جزییات پروژه با پارامترهای اختیاری «کشور» و «استان» فیلتر و با
-     * «صفحه» صفحه‌بندی می‌شود (۱۰ پروژه در هر صفحه).
+     * بخش جزییات پروژه با فهرست اختیاری «استان‌ها» (به‌صورت آرایه یا رشتهٔ
+     * جداشده با کاما) فیلتر و با «صفحه» صفحه‌بندی می‌شود (۱۰ پروژه در هر صفحه).
      */
     public function charts(Request $request): JsonResponse
     {
+        $provinces = $request->query('provinces', $request->query('province', []));
+
+        if (is_string($provinces)) {
+            $provinces = $provinces === '' ? [] : explode(',', $provinces);
+        }
+
+        $provinces = is_array($provinces)
+            ? array_values(array_filter($provinces, fn ($province) => is_string($province) && $province !== ''))
+            : [];
+
         $data = $this->projectService->dashboardCharts(
-            $request->query('country'),
-            $request->query('province'),
+            $provinces,
             perPage: 10,
         );
 

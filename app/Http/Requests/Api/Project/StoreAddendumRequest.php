@@ -22,7 +22,7 @@ class StoreAddendumRequest extends BaseAddendumRequest
                 Rule::unique('addenda', 'number')->where('project_id', $project->id),
             ],
 
-            ...$this->sharedRules(),
+            ...self::sharedRules(),
         ];
     }
 }

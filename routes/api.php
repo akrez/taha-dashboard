@@ -61,6 +61,8 @@ Route::middleware('auth:api')->group(function () use ($permission, $superAdmin) 
         });
 
         Route::controller(AddendumController::class)->group(function () {
+            Route::get('/addenda/export', 'export');
+            Route::post('/addenda/import', 'import');
             Route::get('/projects/{project}/addenda', 'index');
             Route::post('/projects/{project}/addenda', 'store');
             Route::put('/addenda/{addendum}', 'update');
@@ -69,6 +71,8 @@ Route::middleware('auth:api')->group(function () use ($permission, $superAdmin) 
     });
 
     Route::middleware($permission(PermissionEnum::Statement))->controller(StatementController::class)->group(function () {
+        Route::get('/statements/export', 'export');
+        Route::post('/statements/import', 'import');
         Route::get('/projects/{project}/statements', 'index');
         Route::post('/projects/{project}/statements', 'store');
         Route::get('/statements/{statement}', 'show');

@@ -56,14 +56,14 @@ function apiError(error, fallback = 'خطایی رخ داد.') {
     return apiErrors(error, fallback)[0];
 }
 
-function responseFileName(headers) {
+function responseFileName(headers, fallback = `projects-${new Date().toISOString().slice(0, 10)}.xlsx`) {
     const disposition = headers['content-disposition'] ?? '';
     const utfName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
     const plainName = disposition.match(/filename="?([^";]+)"?/i)?.[1];
 
     return utfName
         ? decodeURIComponent(utfName)
-        : plainName ?? `projects-${new Date().toISOString().slice(0, 10)}.xlsx`;
+        : plainName ?? fallback;
 }
 
 function ErrorAlert({ messages, sx }) {
@@ -111,6 +111,20 @@ export default function ProjectsTable() {
     const [exporting, setExporting] = useState(false);
     const [formError, setFormError] = useState([]);
     const [result, setResult] = useState(null);
+
+    const [addendaDialogOpen, setAddendaDialogOpen] = useState(false);
+    const [addendaFile, setAddendaFile] = useState(null);
+    const [importingAddenda, setImportingAddenda] = useState(false);
+    const [exportingAddenda, setExportingAddenda] = useState(false);
+    const [addendaFormError, setAddendaFormError] = useState([]);
+    const [addendaResult, setAddendaResult] = useState(null);
+
+    const [statementsDialogOpen, setStatementsDialogOpen] = useState(false);
+    const [statementsFile, setStatementsFile] = useState(null);
+    const [importingStatements, setImportingStatements] = useState(false);
+    const [exportingStatements, setExportingStatements] = useState(false);
+    const [statementsFormError, setStatementsFormError] = useState([]);
+    const [statementsResult, setStatementsResult] = useState(null);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -219,6 +233,136 @@ export default function ProjectsTable() {
         }
     };
 
+    const openAddendaImportDialog = () => {
+        setAddendaFile(null);
+        setAddendaFormError([]);
+        setAddendaDialogOpen(true);
+    };
+
+    const closeAddendaImportDialog = () => {
+        if (!importingAddenda) {
+            setAddendaDialogOpen(false);
+        }
+    };
+
+    const exportAddenda = async () => {
+        setExportingAddenda(true);
+        setError('');
+
+        try {
+            const response = await axios.get('/api/addenda/export', { responseType: 'blob' });
+            const url = URL.createObjectURL(response.data);
+            const link = document.createElement('a');
+
+            link.href = url;
+            link.download = responseFileName(
+                response.headers,
+                `addenda-${new Date().toISOString().slice(0, 10)}.xlsx`,
+            );
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        } catch (err) {
+            setError(apiError(err, 'دریافت خروجی الحاقیه‌ها ناموفق بود.'));
+        } finally {
+            setExportingAddenda(false);
+        }
+    };
+
+    const importAddenda = async (event) => {
+        event.preventDefault();
+
+        if (!addendaFile) {
+            setAddendaFormError(['فایل اکسل را انتخاب کنید.']);
+            return;
+        }
+
+        const payload = new FormData();
+        payload.append('file', addendaFile);
+
+        setImportingAddenda(true);
+        setAddendaFormError([]);
+
+        try {
+            const response = await axios.post('/api/addenda/import', payload);
+
+            setAddendaResult(response.data.data);
+            setError('');
+            setAddendaDialogOpen(false);
+            await load();
+        } catch (err) {
+            setAddendaFormError(apiErrors(err, 'ورود اطلاعات الحاقیه‌ها ناموفق بود.'));
+        } finally {
+            setImportingAddenda(false);
+        }
+    };
+
+    const openStatementsImportDialog = () => {
+        setStatementsFile(null);
+        setStatementsFormError([]);
+        setStatementsDialogOpen(true);
+    };
+
+    const closeStatementsImportDialog = () => {
+        if (!importingStatements) {
+            setStatementsDialogOpen(false);
+        }
+    };
+
+    const exportStatements = async () => {
+        setExportingStatements(true);
+        setError('');
+
+        try {
+            const response = await axios.get('/api/statements/export', { responseType: 'blob' });
+            const url = URL.createObjectURL(response.data);
+            const link = document.createElement('a');
+
+            link.href = url;
+            link.download = responseFileName(
+                response.headers,
+                `statements-${new Date().toISOString().slice(0, 10)}.xlsx`,
+            );
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        } catch (err) {
+            setError(apiError(err, 'دریافت خروجی صورت وضعیت‌ها ناموفق بود.'));
+        } finally {
+            setExportingStatements(false);
+        }
+    };
+
+    const importStatements = async (event) => {
+        event.preventDefault();
+
+        if (!statementsFile) {
+            setStatementsFormError(['فایل اکسل را انتخاب کنید.']);
+            return;
+        }
+
+        const payload = new FormData();
+        payload.append('file', statementsFile);
+
+        setImportingStatements(true);
+        setStatementsFormError([]);
+
+        try {
+            const response = await axios.post('/api/statements/import', payload);
+
+            setStatementsResult(response.data.data);
+            setError('');
+            setStatementsDialogOpen(false);
+            await load();
+        } catch (err) {
+            setStatementsFormError(apiErrors(err, 'ورود اطلاعات صورت وضعیت‌ها ناموفق بود.'));
+        } finally {
+            setImportingStatements(false);
+        }
+    };
+
     return (
         <Card>
             <CardContent>
@@ -251,6 +395,40 @@ export default function ProjectsTable() {
                                 ورود فایل
                             </Button>
                             <Button
+                                variant="outlined"
+                                startIcon={exportingAddenda ? <CircularProgress size={18} /> : <DownloadIcon />}
+                                onClick={exportAddenda}
+                                disabled={exportingAddenda}
+                            >
+                                خروجی الحاقیه‌ها
+                            </Button>
+                            <Button
+                                variant="outlined"
+                                startIcon={<AddendaIcon />}
+                                onClick={openAddendaImportDialog}
+                            >
+                                ورود الحاقیه‌ها
+                            </Button>
+                            {can('Statement') && (
+                                <>
+                                    <Button
+                                        variant="outlined"
+                                        startIcon={exportingStatements ? <CircularProgress size={18} /> : <DownloadIcon />}
+                                        onClick={exportStatements}
+                                        disabled={exportingStatements}
+                                    >
+                                        خروجی صورت وضعیت‌ها
+                                    </Button>
+                                    <Button
+                                        variant="outlined"
+                                        startIcon={<StatementIcon />}
+                                        onClick={openStatementsImportDialog}
+                                    >
+                                        ورود صورت وضعیت‌ها
+                                    </Button>
+                                </>
+                            )}
+                            <Button
                                 variant="contained"
                                 startIcon={<AddIcon />}
                                 onClick={() => navigate('/projects/create')}
@@ -270,6 +448,37 @@ export default function ProjectsTable() {
                             <Chip size="small" label={`کل ردیف‌ها: ${result.total_rows}`} />
                             <Chip size="small" label={`ایجادشده: ${result.created_projects}`} />
                             <Chip size="small" label={`به‌روزشده: ${result.updated_projects}`} />
+                        </Box>
+                    </Alert>
+                )}
+
+                {addendaResult && (
+                    <Alert severity="success" sx={{ mb: 2 }} onClose={() => setAddendaResult(null)}>
+                        <Typography variant="body2" sx={{ mb: 1 }}>
+                            فایل الحاقیه‌ها با موفقیت پردازش شد.
+                        </Typography>
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                            <Chip size="small" label={`کل ردیف‌ها: ${addendaResult.total_rows}`} />
+                            <Chip size="small" label={`ایجادشده: ${addendaResult.created_addenda}`} />
+                            {addendaResult.deleted_addenda > 0 && (
+                                <Chip size="small" label={`حذف‌شده: ${addendaResult.deleted_addenda}`} />
+                            )}
+                        </Box>
+                    </Alert>
+                )}
+
+                {statementsResult && (
+                    <Alert severity="success" sx={{ mb: 2 }} onClose={() => setStatementsResult(null)}>
+                        <Typography variant="body2" sx={{ mb: 1 }}>
+                            فایل صورت وضعیت‌ها با موفقیت پردازش شد.
+                        </Typography>
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                            <Chip size="small" label={`کل ردیف‌ها: ${statementsResult.total_rows}`} />
+                            <Chip size="small" label={`صورت وضعیت ایجادشده: ${statementsResult.created_statements}`} />
+                            <Chip size="small" label={`ردیف ایجادشده: ${statementsResult.created_items}`} />
+                            {statementsResult.deleted_statements > 0 && (
+                                <Chip size="small" label={`صورت وضعیت حذف‌شده: ${statementsResult.deleted_statements}`} />
+                            )}
                         </Box>
                     </Alert>
                 )}
@@ -495,6 +704,131 @@ export default function ProjectsTable() {
                         startIcon={importing ? <CircularProgress size={18} color="inherit" /> : <UploadIcon />}
                     >
                         {importing ? 'در حال پردازش…' : 'ورود فایل'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            <Dialog
+                open={addendaDialogOpen}
+                onClose={closeAddendaImportDialog}
+                fullWidth
+                maxWidth="sm"
+                slotProps={{ paper: { component: 'form', onSubmit: importAddenda } }}
+            >
+                <DialogTitle>ورود فایل الحاقیه‌ها</DialogTitle>
+                <DialogContent>
+                    <ErrorAlert messages={addendaFormError} sx={{ mb: 2 }} />
+
+                    <Button
+                        component="label"
+                        variant="outlined"
+                        startIcon={<UploadIcon />}
+                        disabled={importingAddenda}
+                    >
+                        انتخاب فایل
+                        <input
+                            type="file"
+                            accept=".xlsx,.xls,.csv"
+                            hidden
+                            onChange={(event) => {
+                                setAddendaFile(event.target.files?.[0] ?? null);
+                                setAddendaFormError([]);
+                            }}
+                        />
+                    </Button>
+
+                    <Typography variant="body2" color={addendaFile ? 'text.primary' : 'text.secondary'} sx={{ mt: 1 }}>
+                        {addendaFile ? addendaFile.name : 'فرمت‌های مجاز: XLSX، XLS و CSV'}
+                    </Typography>
+
+                    <Alert severity="warning" sx={{ mt: 2 }}>
+                        پس از اعتبارسنجی کامل فایل، همه الحاقیه‌های پروژه‌هایی که در فایل آمده‌اند حذف و سپس ردیف‌های فایل ایجاد می‌شوند. الحاقیه‌های پروژه‌های خارج از فایل دست‌نخورده می‌مانند.
+                    </Alert>
+
+                    <Alert severity="info" sx={{ mt: 2 }}>
+                        <Typography variant="body2" component="div">
+                            <Box component="ul" sx={{ my: 0, pr: 2 }}>
+                                <li>برای دریافت قالب استاندارد، از دکمه «خروجی الحاقیه‌ها» استفاده کنید.</li>
+                                <li>هر ردیف با «کد داخلی سپهر» به پروژه مربوطه اختصاص می‌یابد.</li>
+                                <li>واحد ارزی باید با یکی از گزینه‌های فارسی فهرست مطابقت داشته باشد.</li>
+                            </Box>
+                        </Typography>
+                    </Alert>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={closeAddendaImportDialog} disabled={importingAddenda}>
+                        انصراف
+                    </Button>
+                    <Button
+                        type="submit"
+                        variant="contained"
+                        disabled={!addendaFile || importingAddenda}
+                        startIcon={importingAddenda ? <CircularProgress size={18} color="inherit" /> : <UploadIcon />}
+                    >
+                        {importingAddenda ? 'در حال پردازش…' : 'ورود فایل'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            <Dialog
+                open={statementsDialogOpen}
+                onClose={closeStatementsImportDialog}
+                fullWidth
+                maxWidth="sm"
+                slotProps={{ paper: { component: 'form', onSubmit: importStatements } }}
+            >
+                <DialogTitle>ورود فایل صورت وضعیت‌ها</DialogTitle>
+                <DialogContent>
+                    <ErrorAlert messages={statementsFormError} sx={{ mb: 2 }} />
+
+                    <Button
+                        component="label"
+                        variant="outlined"
+                        startIcon={<UploadIcon />}
+                        disabled={importingStatements}
+                    >
+                        انتخاب فایل
+                        <input
+                            type="file"
+                            accept=".xlsx,.xls,.csv"
+                            hidden
+                            onChange={(event) => {
+                                setStatementsFile(event.target.files?.[0] ?? null);
+                                setStatementsFormError([]);
+                            }}
+                        />
+                    </Button>
+
+                    <Typography variant="body2" color={statementsFile ? 'text.primary' : 'text.secondary'} sx={{ mt: 1 }}>
+                        {statementsFile ? statementsFile.name : 'فرمت‌های مجاز: XLSX، XLS و CSV'}
+                    </Typography>
+
+                    <Alert severity="warning" sx={{ mt: 2 }}>
+                        پس از اعتبارسنجی کامل فایل، همه صورت وضعیت‌های پروژه‌هایی که در فایل آمده‌اند حذف و سپس ردیف‌های فایل ایجاد می‌شوند. صورت وضعیت‌های پروژه‌های خارج از فایل دست‌نخورده می‌مانند.
+                    </Alert>
+
+                    <Alert severity="info" sx={{ mt: 2 }}>
+                        <Typography variant="body2" component="div">
+                            <Box component="ul" sx={{ my: 0, pr: 2 }}>
+                                <li>برای دریافت قالب استاندارد، از دکمه «خروجی صورت وضعیت‌ها» استفاده کنید.</li>
+                                <li>هر ردیف با «کد داخلی سپهر» به پروژه و با «شماره صورت وضعیت» به صورت وضعیت مربوطه اختصاص می‌یابد.</li>
+                                <li>هر صورت وضعیت می‌تواند چند ردیف داشته باشد؛ ردیف‌هایی با شماره یکسان در یک صورت وضعیت قرار می‌گیرند.</li>
+                                <li>نوع صورت وضعیت باید با یکی از گزینه‌های فارسی فهرست مطابقت داشته باشد.</li>
+                            </Box>
+                        </Typography>
+                    </Alert>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={closeStatementsImportDialog} disabled={importingStatements}>
+                        انصراف
+                    </Button>
+                    <Button
+                        type="submit"
+                        variant="contained"
+                        disabled={!statementsFile || importingStatements}
+                        startIcon={importingStatements ? <CircularProgress size={18} color="inherit" /> : <UploadIcon />}
+                    >
+                        {importingStatements ? 'در حال پردازش…' : 'ورود فایل'}
                     </Button>
                 </DialogActions>
             </Dialog>

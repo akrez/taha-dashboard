@@ -21,7 +21,7 @@ abstract class BaseAddendumRequest extends FormRequest
      *
      * @return list<string>
      */
-    protected function amountRules(): array
+    public static function amountRules(): array
     {
         return [
             'nullable',
@@ -32,9 +32,11 @@ abstract class BaseAddendumRequest extends FormRequest
     }
 
     /**
+     * قواعد مشترک ایجاد، ویرایش و ورود اکسل الحاقیه‌ها.
+     *
      * @return array<string, mixed>
      */
-    protected function sharedRules(): array
+    public static function sharedRules(): array
     {
         return [
             'duration' => [
@@ -44,9 +46,9 @@ abstract class BaseAddendumRequest extends FormRequest
                 'max:65535',
             ],
 
-            'amount_rials' => $this->amountRules(),
+            'amount_rials' => self::amountRules(),
 
-            'amount_currency' => $this->amountRules(),
+            'amount_currency' => self::amountRules(),
 
             'currency_unit' => [
                 'nullable',

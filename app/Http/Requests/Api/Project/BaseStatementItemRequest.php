@@ -21,7 +21,7 @@ abstract class BaseStatementItemRequest extends FormRequest
      *
      * @return list<string>
      */
-    protected function priceRules(): array
+    public static function priceRules(): array
     {
         return [
             'required',
@@ -34,7 +34,7 @@ abstract class BaseStatementItemRequest extends FormRequest
     /**
      * @return array<string, mixed>
      */
-    protected function sharedRules(): array
+    public static function sharedRules(): array
     {
         return [
             'type' => [
@@ -42,9 +42,9 @@ abstract class BaseStatementItemRequest extends FormRequest
                 Rule::in(StatementItemTypeEnum::names()),
             ],
 
-            'submitted_price' => $this->priceRules(),
+            'submitted_price' => static::priceRules(),
 
-            'approved_price' => $this->priceRules(),
+            'approved_price' => static::priceRules(),
         ];
     }
 

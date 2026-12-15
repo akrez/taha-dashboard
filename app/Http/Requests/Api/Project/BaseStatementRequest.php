@@ -31,7 +31,7 @@ abstract class BaseStatementRequest extends FormRequest
     /**
      * @return array<string, mixed>
      */
-    protected function sharedRules(): array
+    public static function sharedRules(): array
     {
         return [
             'statement_number' => [

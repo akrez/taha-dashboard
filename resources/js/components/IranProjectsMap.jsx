@@ -88,17 +88,21 @@ function LegendItem({ color, border, label }) {
 /**
  * نقشهٔ تعاملی پروژه‌های استانی ایران و عراق روی یک بوم مشترک.
  *
- * استان‌های دارای پروژه روشن‌تر نمایش داده می‌شوند و با کلیک، فیلترهای
- * کشور و استان تنظیم می‌شوند. ساختار داده‌محور است؛ برای افزودن کشور
- * جدید کافی است استان‌های آن با همان پروجکشن به REGION_COUNTRIES اضافه شود.
+ * استان‌های دارای پروژه روشن‌تر نمایش داده می‌شوند و با کلیک، به فهرست
+ * استان‌های انتخاب‌شده اضافه یا از آن حذف می‌شوند. ساختار داده‌محور است؛
+ * برای افزودن کشور جدید کافی است استان‌های آن با همان پروجکشن به
+ * REGION_COUNTRIES اضافه شود.
  */
 export default function IranProjectsMap({
     counts = {},
-    activeProvinceName = '',
+    activeProvinceNames = [],
+    selectedProvinces = [],
     onSelect,
+    onRemove,
     loading = false,
 }) {
     const [hovered, setHovered] = useState(null);
+    const activeNames = new Set(activeProvinceNames);
 
     const highlightedCount = REGION_COUNTRIES.reduce(
         (total, country) =>
@@ -240,11 +244,11 @@ export default function IranProjectsMap({
                                         key={`${country.code}-${province.name}`}
                                         province={province}
                                         count={counts[province.name] || 0}
-                                        isActive={province.name === activeProvinceName}
+                                        isActive={activeNames.has(province.name)}
                                         isHovered={province.name === hovered}
                                         gradientId="provinceActive"
                                         onHover={setHovered}
-                                        onSelect={(name) => onSelect?.(country.code, name)}
+                                        onSelect={(name) => onSelect?.(name)}
                                     />
                                 ))}
                                 {COUNTRY_LABELS[country.code] && (
@@ -267,6 +271,38 @@ export default function IranProjectsMap({
                         ))}
                     </Box>
                 </Box>
+
+                {selectedProvinces.length > 0 && (
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                            gap: 0.75,
+                        }}
+                    >
+                        {selectedProvinces.map((province) => (
+                            <Chip
+                                key={province.value}
+                                label={province.label}
+                                size="small"
+                                onDelete={() => onRemove?.(province.value)}
+                                sx={{
+                                    height: 26,
+                                    bgcolor: 'rgba(56, 189, 248, 0.16)',
+                                    color: '#bae6fd',
+                                    border: '1px solid rgba(56, 189, 248, 0.4)',
+                                    fontWeight: 600,
+                                    fontSize: '0.68rem',
+                                    '& .MuiChip-deleteIcon': {
+                                        color: 'rgba(186, 230, 253, 0.75)',
+                                        '&:hover': { color: '#fecaca' },
+                                    },
+                                }}
+                            />
+                        ))}
+                    </Box>
+                )}
 
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.25 }}>
                     <LegendItem

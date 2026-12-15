@@ -24,7 +24,7 @@ class UpdateAddendumRequest extends BaseAddendumRequest
                     ->ignore($addendum->id),
             ],
 
-            ...$this->sharedRules(),
+            ...self::sharedRules(),
         ];
     }
 }

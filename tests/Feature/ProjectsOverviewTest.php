@@ -91,10 +91,6 @@ class ProjectsOverviewTest extends TestCase
             ->assertJsonPath('kpis.total_amount_rials', 13_000_000_000)
             ->assertJsonPath('kpis.in_progress', 3)
             ->assertJsonPath('kpis.final_delivery', 1)
-            ->assertJsonPath('filters.countries', [
-                ['value' => CountryEnum::IRN->name, 'label' => CountryEnum::IRN->trans()],
-                ['value' => CountryEnum::IRQ->name, 'label' => CountryEnum::IRQ->trans()],
-            ])
             ->assertJsonPath('map.counts.'.ProvinceEnum::THR->trans(), 2)
             ->assertJsonPath('map.counts.'.ProvinceEnum::KHZ->trans(), 1)
             ->assertJsonPath('map.counts.'.ProvinceEnum::KRB->trans(), 1)
@@ -113,7 +109,7 @@ class ProjectsOverviewTest extends TestCase
         );
     }
 
-    public function test_projects_overview_applies_country_and_province_filters(): void
+    public function test_projects_overview_applies_province_filter(): void
     {
         $this->makeProject([
             'country' => CountryEnum::IRN,
@@ -139,28 +135,50 @@ class ProjectsOverviewTest extends TestCase
             'is_active' => true,
         ]);
 
-        // فیلتر کشور: فقط پروژه‌های ایران و نقشه فقط استان‌های ایران.
-        $iran = $this->getJson('/api/dashboard-charts?country=IRN');
-        $iran->assertOk()
-            ->assertJsonPath('kpis.total_projects', 2)
-            ->assertJsonPath('map.counts.'.ProvinceEnum::THR->trans(), 1)
-            ->assertJsonPath('map.counts.'.ProvinceEnum::ESF->trans(), 1)
-            ->assertJsonMissingPath('map.counts.'.ProvinceEnum::KRB->trans());
+        // فیلتر استان نباید بقیهٔ استان‌ها را از نقشه حذف کند تا کاربر
+        // بتواند فیلتر را از روی نقشه تغییر دهد.
+        $response = $this->getJson('/api/dashboard-charts?province=THR');
 
-        // فیلتر استان نباید بقیهٔ استان‌های همان کشور را از نقشه حذف کند
-        // تا کاربر بتواند فیلتر را از روی نقشه عوض کند.
-        $iranProvince = $this->getJson('/api/dashboard-charts?country=IRN&province=THR');
-        $iranProvince->assertOk()
+        $response->assertOk()
             ->assertJsonPath('kpis.total_projects', 1)
             ->assertJsonPath('projects.data.0.province', ProvinceEnum::THR->name)
             ->assertJsonPath('map.counts.'.ProvinceEnum::THR->trans(), 1)
-            ->assertJsonPath('map.counts.'.ProvinceEnum::ESF->trans(), 1);
+            ->assertJsonPath('map.counts.'.ProvinceEnum::ESF->trans(), 1)
+            ->assertJsonPath('map.counts.'.ProvinceEnum::KRB->trans(), 1);
+    }
 
-        // فیلتر استان به‌تنهایی (بدون کشور) هم باید جدول را محدود کند.
-        $iraqProvince = $this->getJson('/api/dashboard-charts?province=KRB');
-        $iraqProvince->assertOk()
-            ->assertJsonPath('kpis.total_projects', 1)
-            ->assertJsonPath('projects.data.0.province', ProvinceEnum::KRB->name);
+    public function test_projects_overview_supports_multiple_province_filters(): void
+    {
+        foreach ([ProvinceEnum::THR, ProvinceEnum::ESF, ProvinceEnum::KHZ] as $index => $province) {
+            $this->makeProject([
+                'country' => CountryEnum::IRN,
+                'province' => $province,
+                'activity_status' => ActivityStatusEnum::InProgress,
+                'initial_amount_rials' => ($index + 1) * 1_000_000_000,
+                'is_active' => true,
+            ]);
+        }
+
+        // آرایه‌ای از استان‌ها باید هم‌زمان اعمال شود.
+        $response = $this->getJson('/api/dashboard-charts?provinces[]=THR&provinces[]=ESF');
+
+        $response->assertOk()
+            ->assertJsonPath('kpis.total_projects', 2)
+            ->assertJsonPath('kpis.total_amount_rials', 3_000_000_000)
+            ->assertJsonPath('projects.meta.total', 2);
+
+        $this->assertEqualsCanonicalizing(
+            [ProvinceEnum::THR->name, ProvinceEnum::ESF->name],
+            collect($response->json('projects.data'))->pluck('province')->all(),
+        );
+
+        // نقشه نباید با فیلتر استان محدود شود تا بقیهٔ استان‌ها قابل انتخاب بمانند.
+        $response->assertJsonPath('map.counts.'.ProvinceEnum::KHZ->trans(), 1);
+
+        // فرم رشته‌ای جداشده با کاما هم پشتیبانی می‌شود.
+        $this->getJson('/api/dashboard-charts?province=THR,ESF')
+            ->assertOk()
+            ->assertJsonPath('kpis.total_projects', 2);
     }
 
     public function test_province_without_country_appears_in_filters_and_map(): void
@@ -176,14 +194,11 @@ class ProjectsOverviewTest extends TestCase
         $response = $this->getJson('/api/dashboard-charts');
 
         $response->assertOk()
-            ->assertJsonPath('map.counts.'.ProvinceEnum::KRN->trans(), 1)
-            // چون هیچ پروژه‌ای کشور ندارد، فهرست کشورها خالی است.
-            ->assertJsonPath('filters.countries', []);
+            ->assertJsonPath('map.counts.'.ProvinceEnum::KRN->trans(), 1);
 
         $kerman = collect($response->json('filters.provinces'))
             ->firstWhere('value', ProvinceEnum::KRN->name);
 
         $this->assertNotNull($kerman);
-        $this->assertNull($kerman['country']);
     }
 }

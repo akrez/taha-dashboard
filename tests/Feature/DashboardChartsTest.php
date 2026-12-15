@@ -86,10 +86,13 @@ class DashboardChartsTest extends TestCase
                 ActivityStatusEnum::InProgress->trans(),
                 ActivityStatusEnum::FinalDelivery->trans(),
                 ActivityStatusEnum::TemporaryDelivery->trans(),
+                ActivityStatusEnum::TerminatedByEmployer->trans(),
+                ActivityStatusEnum::TerminatedByContractorAndEmployer->trans(),
+                ActivityStatusEnum::TerminatedExploitedNotDelivered->trans(),
                 ActivityStatusEnum::NotDelivered->trans(),
                 'خالی',
             ])
-            ->assertJsonPath('projectsByStatus.data', [3, 1, 1, 1, 1])
+            ->assertJsonPath('projectsByStatus.data', [3, 1, 1, 0, 0, 0, 1, 1])
             // نمودار دایره‌ای وضعیت عمرانی (سه حالت، فقط پروژه‌های فعال)
             ->assertJsonPath(
                 'projectsByCivil.labels',

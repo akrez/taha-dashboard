@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\Project\ImportAddendaRequest;
 use App\Http\Requests\Api\Project\StoreAddendumRequest;
 use App\Http\Requests\Api\Project\UpdateAddendumRequest;
 use App\Http\Resources\Api\Project\AddendumResource;
 use App\Models\Addendum;
 use App\Models\Project;
+use App\Services\AddendaExportService;
+use App\Services\AddendaImportService;
 use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AddendumController extends Controller
 {
@@ -45,5 +49,26 @@ class AddendumController extends Controller
         $project->syncContractEndDateWithAddendum();
 
         return response()->json(['message' => 'الحاقیه حذف شد.']);
+    }
+
+    /**
+     * Export all addenda of every project to an Excel spreadsheet.
+     */
+    public function export(AddendaExportService $exports): BinaryFileResponse
+    {
+        return $exports->download();
+    }
+
+    /**
+     * Import addenda from an Excel spreadsheet.
+     */
+    public function import(ImportAddendaRequest $request, AddendaImportService $service): JsonResponse
+    {
+        $stats = $service->import($request->file('file'));
+
+        return response()->json([
+            'message' => 'اطلاعات با موفقیت پردازش و ثبت شد.',
+            'data' => $stats,
+        ]);
     }
 }

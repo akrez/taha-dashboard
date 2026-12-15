@@ -38,4 +38,6 @@ enum ProvinceEnum
     case HRZ;  // Hormozgan (هرمزگان)
     case SBN;  // Sistan and Baluchestan (سیستان و بلوچستان)
     case KRB;  // Karbala (کربلا)
+    case BAS;  // Basra (بصره)
+    case BGD;  // Baghdad (بغداد)
 }

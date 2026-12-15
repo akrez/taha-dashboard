@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\StatementItemTypeEnum;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\Project\ImportStatementsRequest;
 use App\Http\Requests\Api\Project\StoreStatementItemRequest;
 use App\Http\Requests\Api\Project\StoreStatementRequest;
 use App\Http\Requests\Api\Project\UpdateStatementItemRequest;
@@ -13,9 +14,12 @@ use App\Http\Resources\Api\Project\StatementResource;
 use App\Models\Project;
 use App\Models\Statement;
 use App\Models\StatementItem;
+use App\Services\StatementExportService;
+use App\Services\StatementImportService;
 use App\Services\StatementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class StatementController extends Controller
 {
@@ -76,6 +80,27 @@ class StatementController extends Controller
         $this->statements->deleteItem($statementItem);
 
         return response()->json(['message' => 'ردیف صورت وضعیت حذف شد.']);
+    }
+
+    /**
+     * Export all statements of every project to an Excel spreadsheet.
+     */
+    public function export(StatementExportService $exports): BinaryFileResponse
+    {
+        return $exports->download();
+    }
+
+    /**
+     * Import statements from an Excel spreadsheet.
+     */
+    public function import(ImportStatementsRequest $request, StatementImportService $service): JsonResponse
+    {
+        $stats = $service->import($request->file('file'));
+
+        return response()->json([
+            'message' => 'اطلاعات با موفقیت پردازش و ثبت شد.',
+            'data' => $stats,
+        ]);
     }
 
     /**

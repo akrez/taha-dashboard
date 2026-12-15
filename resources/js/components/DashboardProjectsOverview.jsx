@@ -11,7 +11,6 @@ import {
     Card,
     Chip,
     CircularProgress,
-    MenuItem,
     Table,
     TableBody,
     TableCell,
@@ -19,7 +18,6 @@ import {
     TableHead,
     TablePagination,
     TableRow,
-    TextField,
     Typography,
 } from '@mui/material';
 import axios from 'axios';
@@ -138,8 +136,7 @@ function KpiCard({ title, subtitle, value, unit, icon, accent }) {
  * endpoint داشبورد (`/api/dashboard-charts`) و با فیلترها دریافت می‌شود.
  */
 export default function DashboardProjectsOverview() {
-    const [country, setCountry] = useState('');
-    const [province, setProvince] = useState('');
+    const [provinces, setProvinces] = useState([]);
     const [page, setPage] = useState(0);
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -153,8 +150,7 @@ export default function DashboardProjectsOverview() {
         axios
             .get('/api/dashboard-charts', {
                 params: {
-                    country: country || undefined,
-                    province: province || undefined,
+                    provinces: provinces.length ? provinces : undefined,
                     page: page + 1,
                 },
             })
@@ -177,13 +173,9 @@ export default function DashboardProjectsOverview() {
         return () => {
             active = false;
         };
-    }, [country, province, page]);
+    }, [provinces, page]);
 
-    const countries = data?.filters?.countries ?? [];
     const allProvinces = data?.filters?.provinces ?? [];
-    const provinces = country
-        ? allProvinces.filter((item) => item.country === country)
-        : allProvinces;
 
     const kpis = data?.kpis ?? {
         total_projects: 0,
@@ -195,29 +187,29 @@ export default function DashboardProjectsOverview() {
     const rows = data?.projects?.data ?? [];
     const meta = data?.projects?.meta ?? { current_page: 1, per_page: PER_PAGE, total: 0 };
 
-    const activeProvinceName =
-        allProvinces.find((item) => item.value === province)?.label ?? '';
+    const selectedProvinces = provinces
+        .map((value) => allProvinces.find((item) => item.value === value))
+        .filter(Boolean);
+    const activeProvinceNames = selectedProvinces.map((item) => item.label);
 
-    const handleCountryChange = (value) => {
-        setCountry(value);
-        setProvince('');
-        setPage(0);
-    };
-
-    const handleProvinceChange = (value) => {
-        setProvince(value);
-        setPage(0);
-    };
-
-    const handleMapSelect = (countryCode, provinceName) => {
+    const handleMapSelect = (provinceName) => {
         const match = allProvinces.find((item) => item.label === provinceName);
 
         if (!match) {
             return;
         }
 
-        setCountry(match.country || countryCode);
-        setProvince(match.value);
+        // کلیک دوباره روی استان انتخاب‌شده، فیلتر آن را برمی‌دارد.
+        setProvinces((current) =>
+            current.includes(match.value)
+                ? current.filter((value) => value !== match.value)
+                : [...current, match.value],
+        );
+        setPage(0);
+    };
+
+    const handleRemoveProvince = (value) => {
+        setProvinces((current) => current.filter((item) => item !== value));
         setPage(0);
     };
 
@@ -244,8 +236,10 @@ export default function DashboardProjectsOverview() {
                 <Box sx={{ order: { xs: 2, lg: 1 }, minWidth: 0 }}>
                     <IranProjectsMap
                         counts={data?.map?.counts ?? {}}
-                        activeProvinceName={activeProvinceName}
+                        activeProvinceNames={activeProvinceNames}
+                        selectedProvinces={selectedProvinces}
                         onSelect={handleMapSelect}
+                        onRemove={handleRemoveProvince}
                         loading={loading && !data}
                     />
                 </Box>
@@ -332,39 +326,6 @@ export default function DashboardProjectsOverview() {
                                 >
                                     جزییات پروژه
                                 </Typography>
-                            </Box>
-
-                            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-                                <TextField
-                                    select
-                                    size="small"
-                                    label="فیلتر کشور"
-                                    value={country}
-                                    onChange={(event) => handleCountryChange(event.target.value)}
-                                    sx={{ minWidth: 150 }}
-                                >
-                                    <MenuItem value="">همه</MenuItem>
-                                    {countries.map((item) => (
-                                        <MenuItem key={item.value} value={item.value}>
-                                            {item.label}
-                                        </MenuItem>
-                                    ))}
-                                </TextField>
-                                <TextField
-                                    select
-                                    size="small"
-                                    label="فیلتر استان"
-                                    value={province}
-                                    onChange={(event) => handleProvinceChange(event.target.value)}
-                                    sx={{ minWidth: 170 }}
-                                >
-                                    <MenuItem value="">همه</MenuItem>
-                                    {provinces.map((item) => (
-                                        <MenuItem key={item.value} value={item.value}>
-                                            {item.label}
-                                        </MenuItem>
-                                    ))}
-                                </TextField>
                             </Box>
                         </Box>
 

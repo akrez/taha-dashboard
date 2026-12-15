@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Enums\ActivityStatusEnum;
 use App\Enums\CivilStatusEnum;
 use App\Enums\ContractTypeEnum;
-use App\Enums\CountryEnum;
 use App\Enums\ProjectGroupEnum;
 use App\Enums\ProvinceEnum;
 use App\Models\Employer;
@@ -89,15 +88,15 @@ class ProjectService
      *
      * این متد تنها نقطهٔ ورود است و نتیجهٔ همهٔ متدهای protected زیر را
      * تجمیع می‌کند: نمودارها به‌همراه بخش «جزییات پروژه». بخش جزییات با
-     * پارامترهای اختیاری «کشور» و «استان» فیلتر و با «صفحه» صفحه‌بندی
-     * می‌شود (۱۰ پروژه در هر صفحه).
+     * فهرست اختیاری «استان‌ها» فیلتر و با «صفحه» صفحه‌بندی می‌شود
+     * (۱۰ پروژه در هر صفحه).
      *
+     * @param  array<int, string>  $provinces
      * @return array<string, mixed>
      */
-    public function dashboardCharts(?string $country = null, ?string $province = null, int $perPage = 10): array
+    public function dashboardCharts(array $provinces = [], int $perPage = 10): array
     {
-        $country = CountryEnum::fromString((string) $country)?->name;
-        $province = ProvinceEnum::fromString((string) $province)?->name;
+        $provinces = $this->normalizeProvinces($provinces);
 
         return [
             'projectsByGroup' => $this->projectsByGroupChart(),
@@ -106,11 +105,27 @@ class ProjectService
             'projectsByContract' => $this->projectsByContractChart(),
             'projectsByActivity' => $this->projectsByActivityChart(),
             'topApprovedProjects' => $this->topApprovedProjectsChart(),
-            'kpis' => $this->projectsKpis($country, $province),
+            'kpis' => $this->projectsKpis($provinces),
             'filters' => $this->projectsFilterOptions(),
-            'map' => $this->projectsMap($country),
-            'projects' => $this->projectsList($country, $province, $perPage),
+            'map' => $this->projectsMap(),
+            'projects' => $this->projectsList($provinces, $perPage),
         ];
+    }
+
+    /**
+     * نام‌های معتبر استان را از ورودی (نام انگلیسی یا فارسی) یکتا می‌کند.
+     *
+     * @param  array<int, mixed>  $provinces
+     * @return array<int, string>
+     */
+    protected function normalizeProvinces(array $provinces): array
+    {
+        return collect($provinces)
+            ->map(fn ($province) => ProvinceEnum::fromString((string) $province)?->name)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
     }
 
     /**
@@ -247,13 +262,14 @@ class ProjectService
     }
 
     /**
-     * شاخص‌های کلیدی بخش جزییات پروژه (با اعمال فیلترها).
+     * شاخص‌های کلیدی بخش جزییات پروژه (با اعمال فیلتر استان‌ها).
      *
+     * @param  array<int, string>  $provinces
      * @return array<string, int>
      */
-    protected function projectsKpis(?string $country, ?string $province): array
+    protected function projectsKpis(array $provinces): array
     {
-        $filtered = fn () => $this->activeProjects($country, $province);
+        $filtered = fn () => $this->activeProjects($provinces);
 
         return [
             'total_projects' => (int) $filtered()->count(),
@@ -270,59 +286,36 @@ class ProjectService
     }
 
     /**
-     * گزینه‌های فیلتر کشور و استان: فقط کشورها/استان‌های دارای پروژهٔ فعال.
+     * گزینه‌های فیلتر استان: فقط استان‌های دارای پروژهٔ فعال.
      *
-     * یک کوئری ساده بر اساس کشور و استان گروه می‌شود و از همان نتیجه هر دو
-     * فهرست ساخته می‌شود. این گزینه‌ها مستقل از فیلترهای فعلی هستند تا کاربر
-     * بتواند فیلتر را عوض کند.
+     * این گزینه‌ها مستقل از فیلترهای فعلی هستند تا کاربر بتواند فیلتر را
+     * عوض کند. کشور در این فهرست لازم نیست چون فیلتر کشور حذف شده است.
      *
-     * @return array{countries: array<int, array<string, string>>, provinces: array<int, array<string, string>>}
+     * @return array{provinces: array<int, array<string, string>>}
      */
     protected function projectsFilterOptions(): array
     {
-        $groups = Project::query()
+        $usedProvinces = Project::query()
             ->where('is_active', true)
-            ->select('country', 'province')
-            ->groupBy('country', 'province')
-            ->get();
-
-        // از همان نتیجهٔ گروه‌بندی، کشورها و کشورِ هر استان را درمی‌آوریم.
-        $usedCountries = [];
-        $provinceCountries = [];
-
-        foreach ($groups as $group) {
-            $countryName = $group->country?->name;
-            $provinceName = $group->province?->name;
-
-            if ($countryName) {
-                $usedCountries[$countryName] = true;
-            }
-
-            if ($provinceName && empty($provinceCountries[$provinceName])) {
-                $provinceCountries[$provinceName] = $countryName;
-            }
-        }
-
-        $countries = [];
-        foreach (CountryEnum::cases() as $case) {
-            if (isset($usedCountries[$case->name])) {
-                $countries[] = ['value' => $case->name, 'label' => $case->trans()];
-            }
-        }
+            ->whereNotNull('province')
+            ->select('province')
+            ->groupBy('province')
+            ->get()
+            ->map(fn ($project) => $project->province?->name)
+            ->filter()
+            ->flip();
 
         $provinces = [];
         foreach (ProvinceEnum::cases() as $case) {
-            if (array_key_exists($case->name, $provinceCountries)) {
+            if ($usedProvinces->has($case->name)) {
                 $provinces[] = [
                     'value' => $case->name,
                     'label' => $case->trans(),
-                    'country' => $provinceCountries[$case->name],
                 ];
             }
         }
 
         return [
-            'countries' => $countries,
             'provinces' => $provinces,
         ];
     }
@@ -330,20 +323,17 @@ class ProjectService
     /**
      * شمارش پروژه‌های هر استان برای روشن‌کردن استان‌ها روی نقشه.
      *
-     * فیلتر استان عمداً اعمال نمی‌شود تا با انتخاب یک استان، بقیهٔ
-     * استان‌های همان کشور هم روشن و قابل‌کلیک بمانند و کاربر بتواند
-     * فیلتر را از روی نقشه عوض کند. فیلتر کشور اعمال می‌شود تا نقشه به
-     * کشور انتخاب‌شده محدود بماند.
+     * فیلتر استان عمداً اعمال نمی‌شود تا با انتخاب یک یا چند استان، بقیهٔ
+     * استان‌ها هم روشن و قابل‌کلیک بمانند و کاربر بتواند فیلتر را از روی
+     * نقشه تغییر دهد.
      *
      * کلیدها بر اساس نام فارسی استان هستند تا با دادهٔ نقشه هم‌خوان باشند.
-     * استان‌هایی که پروژه‌شان کشور ثبت‌شده ندارد هم شمرده می‌شوند تا از
-     * نقشه جا نیفتند (فقط وقتی فیلتر کشور خالی است دیده می‌شوند).
      *
      * @return array{counts: array<string, int>, max: int}
      */
-    protected function projectsMap(?string $country): array
+    protected function projectsMap(): array
     {
-        $provinceCounts = $this->activeProjects($country, null)
+        $provinceCounts = $this->activeProjectsQuery()
             ->whereNotNull('province')
             ->selectRaw('province, COUNT(*) as aggregate')
             ->groupBy('province')
@@ -369,11 +359,12 @@ class ProjectService
      *
      * ترتیب: تاریخ خاتمه با الحاقیه به‌صورت صعودی و پروژه‌های بدون تاریخ در انتها.
      *
+     * @param  array<int, string>  $provinces
      * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
      */
-    protected function projectsList(?string $country, ?string $province, int $perPage)
+    protected function projectsList(array $provinces, int $perPage)
     {
-        return $this->activeProjects($country, $province)
+        return $this->activeProjects($provinces)
             ->with(['employer', 'addenda'])
             ->orderByRaw('contract_end_date_with_addendum IS NULL')
             ->orderBy('contract_end_date_with_addendum')
@@ -392,14 +383,14 @@ class ProjectService
     }
 
     /**
-     * کوئری پروژه‌های فعال سیستمی با اعمال فیلترهای کشور و استان.
+     * کوئری پروژه‌های فعال سیستمی با اعمال فهرست استان‌ها.
      *
+     * @param  array<int, string>  $provinces
      * @return Builder<Project>
      */
-    protected function activeProjects(?string $country, ?string $province): Builder
+    protected function activeProjects(array $provinces = []): Builder
     {
         return $this->activeProjectsQuery()
-            ->when($country, fn ($query) => $query->where('country', $country))
-            ->when($province, fn ($query) => $query->where('province', $province));
+            ->when($provinces !== [], fn ($query) => $query->whereIn('province', $provinces));
     }
 }
