@@ -104,7 +104,7 @@ class DashboardChartsTest extends TestCase
                 'projectsByContract.labels',
                 array_map(fn (ContractTypeEnum $type) => $type->trans(), ContractTypeEnum::cases()),
             )
-            ->assertJsonPath('projectsByContract.data', [3, 2, 2])
+            ->assertJsonPath('projectsByContract.data', [3, 2, 2, 0])
             // نمودار دایره‌ای جاری / غیر جاری
             ->assertJsonPath('projectsByActivity.labels', [
                 ActivityStatusEnum::InProgress->trans(),

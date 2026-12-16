@@ -9,4 +9,5 @@ enum ContractTypeEnum
     case DI;
     case GH;
     case GHD;
+    case Deputy;
 }

@@ -358,6 +358,9 @@ export default function DashboardProjectsOverview() {
                         flexWrap: 'wrap',
                         gap: 1.5,
                         alignItems: 'center',
+                        px: 2,
+                        py: 1.5,
+                        borderBottom: '1px solid rgba(226, 232, 240, 0.9)',
                     }}
                 >
                     <Box sx={{ flex: { xs: '1 1 100%', sm: '1 1 260px' }, minWidth: 220 }}>
