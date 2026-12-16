@@ -208,8 +208,9 @@ abstract class BaseProjectRequest extends FormRequest
 
             // وضعیت و نوع پروژه
             'status_code' => ['nullable', 'string', 'max:10'],
-            'project_type' => [
-                'nullable',
+            'project_type' => ['nullable', 'array'],
+            'project_type.*' => [
+                'string',
                 Rule::in(ProjectTypeEnum::names()),
             ],
             'project_group' => [

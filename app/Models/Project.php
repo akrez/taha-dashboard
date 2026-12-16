@@ -115,7 +115,7 @@ class Project extends Model
             'base_year' => 'integer',
             'is_active' => 'boolean',
             'is_civil' => CivilStatusEnum::class,
-            'project_type' => ProjectTypeEnum::class,
+            'project_type' => 'array',
             'project_group' => ProjectGroupEnum::class,
             'contract_type' => ContractTypeEnum::class,
             'currency_unit' => CurrencyUnitEnum::class,

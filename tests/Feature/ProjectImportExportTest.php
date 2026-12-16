@@ -80,7 +80,7 @@ class ProjectImportExportTest extends TestCase
             'activity_status' => ActivityStatusEnum::InProgress,
             'is_civil' => CivilStatusEnum::Civil,
             'contract_type' => ContractTypeEnum::DI,
-            'project_type' => ProjectTypeEnum::Supervision,
+            'project_type' => [ProjectTypeEnum::SiteSupervision->name],
             'project_group' => ProjectGroupEnum::Metro,
             'is_active' => true,
         ]);
@@ -120,7 +120,7 @@ class ProjectImportExportTest extends TestCase
         $this->assertSame(ActivityStatusEnum::InProgress->trans(), $firstRow['وضعیت فعالیت قرارداد']);
         $this->assertSame(CivilStatusEnum::Civil->trans(), $firstRow['وضعیت عمرانی پروژه']);
         $this->assertSame(ContractTypeEnum::DI->trans(), $firstRow['نوع قرارداد']);
-        $this->assertSame(ProjectTypeEnum::Supervision->trans(), $firstRow['نوع پروژه']);
+        $this->assertSame(ProjectTypeEnum::SiteSupervision->trans(), $firstRow['نوع پروژه']);
         $this->assertSame(ProjectGroupEnum::Metro->trans(), $firstRow['گروه پروژه']);
         $this->assertSame('فعال', $firstRow['وضعیت پروژه در سیستم']);
 
@@ -252,7 +252,7 @@ class ProjectImportExportTest extends TestCase
             'activity_status' => ActivityStatusEnum::InProgress->trans(),
             'is_civil' => CivilStatusEnum::CivilAndNonCivil->trans(),
             'contract_type' => ContractTypeEnum::GHD->trans(),
-            'project_type' => ProjectTypeEnum::Studies->trans(),
+            'project_type' => ProjectTypeEnum::StudiesDesign->trans(),
             'project_group' => ProjectGroupEnum::RoadRailway->trans(),
             'is_active' => 'فعال',
         ]);
@@ -286,7 +286,7 @@ class ProjectImportExportTest extends TestCase
         $this->assertSame(ActivityStatusEnum::InProgress, $created->activity_status);
         $this->assertSame(CivilStatusEnum::CivilAndNonCivil, $created->is_civil);
         $this->assertSame(ContractTypeEnum::GHD, $created->contract_type);
-        $this->assertSame(ProjectTypeEnum::Studies, $created->project_type);
+        $this->assertSame([ProjectTypeEnum::StudiesDesign->name], $created->project_type);
         $this->assertSame(ProjectGroupEnum::RoadRailway, $created->project_group);
         $this->assertTrue($created->is_active);
         $this->assertDatabaseHas('employers', [

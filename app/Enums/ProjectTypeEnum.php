@@ -6,7 +6,10 @@ enum ProjectTypeEnum
 {
     use Enum;
 
-    case Studies;
-    case Supervision;
+    case StudiesDesign;
+    case SiteSupervision;
+    case HighSupervision;
     case Geotechnics;
+    case Laboratory;
+    case Miscellaneous;
 }

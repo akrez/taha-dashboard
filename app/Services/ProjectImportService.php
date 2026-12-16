@@ -35,7 +35,6 @@ class ProjectImportService
         'activity_status' => ActivityStatusEnum::class,
         'is_civil' => CivilStatusEnum::class,
         'contract_type' => ContractTypeEnum::class,
-        'project_type' => ProjectTypeEnum::class,
         'project_group' => ProjectGroupEnum::class,
     ];
 
@@ -262,6 +261,34 @@ class ProjectImportService
             $attributes[$field] = $case->name;
         }
 
+        $projectTypes = [];
+        $projectTypeLabel = $this->nullableString($raw['project_type']);
+
+        if ($projectTypeLabel !== null) {
+            $tokens = preg_split('/[،,؛;]+/u', $projectTypeLabel) ?: [];
+
+            foreach ($tokens as $token) {
+                $token = trim($token);
+
+                if ($token === '') {
+                    continue;
+                }
+
+                $case = ProjectTypeEnum::fromTrans($token);
+
+                if ($case === null) {
+                    $invalidEnumFields['project_type'] = true;
+                    $errors[] = "{$prefix}: مقدار «{$token}» برای {$headingMap['project_type']} معتبر نیست.";
+
+                    continue;
+                }
+
+                $projectTypes[] = $case->name;
+            }
+        }
+
+        $attributes['project_type'] = $projectTypes !== [] ? array_values(array_unique($projectTypes)) : null;
+
         if ($internalCode !== null && preg_match('/^\d{8}$/', $internalCode) === 1) {
             if (isset($internalCodeRows[$internalCode])) {
                 $errors[] = "{$prefix}: {$headingMap['internal_code']} تکراری است و قبلاً در ردیف {$internalCodeRows[$internalCode]} آمده است.";
@@ -278,12 +305,14 @@ class ProjectImportService
         $validator = Validator::make($validationInput, $this->rowRules($headingMap), [], $headingMap);
 
         foreach ($validator->errors()->messages() as $field => $messages) {
-            if (isset($invalidEnumFields[$field])) {
+            $baseField = explode('.', $field)[0];
+
+            if (isset($invalidEnumFields[$baseField])) {
                 continue;
             }
 
             foreach ($messages as $message) {
-                $errors[] = $this->formatRowError($prefix, $headingMap[$field] ?? $field, $message);
+                $errors[] = $this->formatRowError($prefix, $headingMap[$baseField] ?? $field, $message);
             }
         }
 

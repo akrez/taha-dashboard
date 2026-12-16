@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exports\ProjectsExport;
+use App\Enums\ProjectTypeEnum;
 use App\Models\Project;
 use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Facades\Excel;
@@ -119,7 +120,12 @@ class ProjectExportService
             $project->activity_status?->trans(),
             $project->is_civil?->trans(),
             $project->contract_type?->trans(),
-            $project->project_type?->trans(),
+            $project->project_type
+                ? implode('، ', array_map(
+                    fn ($type) => ProjectTypeEnum::fromString((string) $type)?->trans() ?? (string) $type,
+                    $project->project_type,
+                ))
+                : null,
             $project->project_group?->trans(),
             $project->is_active ? 'فعال' : '',
         ];

@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\Project;
 
 use App\Enums\CurrencyUnitEnum;
+use App\Enums\ProjectTypeEnum;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -101,7 +102,12 @@ class ProjectResource extends JsonResource
 
             // وضعیت و نوع پروژه و قرارداد
             'status_code' => $this->status_code,
-            'project_type' => $this->project_type?->name,
+            'project_type' => $this->project_type ?? [],
+            'project_type_trans' => collect($this->project_type ?? [])
+                ->map(fn ($type) => ProjectTypeEnum::fromString((string) $type)?->trans())
+                ->filter()
+                ->values()
+                ->all(),
             'project_group' => $this->project_group?->name,
             'project_group_trans' => $this->project_group?->trans(),
             'contract_status' => $this->contract_status,

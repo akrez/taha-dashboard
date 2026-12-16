@@ -2,6 +2,7 @@ import { Children, useEffect, useState } from 'react';
 import axios from 'axios';
 import {
     Alert,
+    Autocomplete,
     Box,
     Button,
     Card,
@@ -111,7 +112,7 @@ const emptyForm = {
 
     // وضعیت پروژه
     status_code: '',
-    project_type: '',
+    project_type: [],
     project_group: '',
     contract_status: '',
     project_status: '',
@@ -371,6 +372,7 @@ export default function ProjectFormPage() {
         });
 
         payload.employer_id = form.employer_id === '' ? null : Number(form.employer_id);
+        payload.project_type = form.project_type?.length ? form.project_type : null;
 
         // تاریخ خاتمه با الحاقیه محاسبه‌شده است و به سرور فرستاده نمی‌شود.
         delete payload.contract_end_date_with_addendum;
@@ -921,20 +923,31 @@ export default function ProjectFormPage() {
                                     ))}
                                 </TextField>
                             </FieldCell>
-                            <FieldCell span={20} minWidth={160}>
-                                <TextField
+                            <FieldCell span={20} minWidth={180}>
+                                <Autocomplete
+                                    multiple
                                     size="small"
-                                    fullWidth
-                                    select
-                                    label="نوع پروژه"
-                                    value={form.project_type}
-                                    onChange={setField('project_type')}
-                                >
-                                    <MenuItem value="">انتخاب نشده</MenuItem>
-                                    {options.project_types.map((type) => (
-                                        <MenuItem key={type.name} value={type.name}>{type.trans}</MenuItem>
-                                    ))}
-                                </TextField>
+                                    options={options.project_types}
+                                    value={options.project_types.filter((type) =>
+                                        (form.project_type ?? []).includes(type.name),
+                                    )}
+                                    onChange={(event, value) =>
+                                        setForm((current) => ({
+                                            ...current,
+                                            project_type: value.map((type) => type.name),
+                                        }))
+                                    }
+                                    getOptionLabel={(option) => option.trans}
+                                    isOptionEqualToValue={(option, value) => option.name === value.name}
+                                    noOptionsText="موردی یافت نشد"
+                                    renderInput={(params) => (
+                                        <TextField
+                                            {...params}
+                                            label="نوع پروژه"
+                                            placeholder="انتخاب نوع پروژه"
+                                        />
+                                    )}
+                                />
                             </FieldCell>
                             <FieldCell span={20} minWidth={160}>
                                 <TextField
