@@ -107,7 +107,7 @@ class ProjectImportExportTest extends TestCase
         $expectedHeadings = app(ProjectExportService::class)->headings();
 
         $this->assertSame($expectedHeadings, $rows[0]);
-        $this->assertCount(24, $rows[0]);
+        $this->assertCount(25, $rows[0]);
         $this->assertNotContains('کد طرح', $rows[0]);
         $this->assertNotContains('تاریخ خاتمه با الحاقیه', $rows[0]);
 

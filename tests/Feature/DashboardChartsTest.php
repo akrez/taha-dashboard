@@ -81,7 +81,7 @@ class DashboardChartsTest extends TestCase
                 'projectsByGroup.labels',
                 array_map(fn (ProjectGroupEnum $group) => $group->trans(), ProjectGroupEnum::cases()),
             )
-            ->assertJsonPath('projectsByGroup.data', [0, 0, 2, 0, 1, 0, 0])
+            ->assertJsonPath('projectsByGroup.data', [0, 0, 2, 0, 1, 0, 0, 0])
             ->assertJsonPath('projectsByStatus.labels', [
                 ActivityStatusEnum::InProgress->trans(),
                 ActivityStatusEnum::FinalDelivery->trans(),

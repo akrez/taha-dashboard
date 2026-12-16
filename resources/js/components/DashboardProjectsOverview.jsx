@@ -4,13 +4,16 @@ import {
     CheckCircle as FinishedIcon,
     Paid as AmountIcon,
     PlayCircleFilled as InProgressIcon,
+    Search as SearchIcon,
 } from '@mui/icons-material';
 import {
     Alert,
+    Autocomplete,
     Box,
     Card,
     Chip,
     CircularProgress,
+    InputAdornment,
     Table,
     TableBody,
     TableCell,
@@ -18,6 +21,7 @@ import {
     TableHead,
     TablePagination,
     TableRow,
+    TextField,
     Typography,
 } from '@mui/material';
 import axios from 'axios';
@@ -137,10 +141,21 @@ function KpiCard({ title, subtitle, value, unit, icon, accent }) {
  */
 export default function DashboardProjectsOverview() {
     const [provinces, setProvinces] = useState([]);
+    const [groups, setGroups] = useState([]);
+    const [statuses, setStatuses] = useState([]);
+    const [searchInput, setSearchInput] = useState('');
+    const [search, setSearch] = useState('');
     const [page, setPage] = useState(0);
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+
+    // جستجو با تأخیر کوتاه اجرا می‌شود تا به‌ازای هر کاراکتر درخواست ارسال نشود.
+    useEffect(() => {
+        const timer = setTimeout(() => setSearch(searchInput.trim()), searchInput.trim() ? 300 : 0);
+
+        return () => clearTimeout(timer);
+    }, [searchInput]);
 
     useEffect(() => {
         let active = true;
@@ -151,6 +166,9 @@ export default function DashboardProjectsOverview() {
             .get('/api/dashboard-charts', {
                 params: {
                     provinces: provinces.length ? provinces : undefined,
+                    groups: groups.length ? groups : undefined,
+                    statuses: statuses.length ? statuses : undefined,
+                    search: search || undefined,
                     page: page + 1,
                 },
             })
@@ -173,9 +191,13 @@ export default function DashboardProjectsOverview() {
         return () => {
             active = false;
         };
-    }, [provinces, page]);
+    }, [provinces, groups, statuses, search, page]);
 
     const allProvinces = data?.filters?.provinces ?? [];
+    const allGroups = data?.filters?.groups ?? [];
+    const allStatuses = data?.filters?.statuses ?? [];
+    const selectedGroups = allGroups.filter((option) => groups.includes(option.value));
+    const selectedStatuses = allStatuses.filter((option) => statuses.includes(option.value));
 
     const kpis = data?.kpis ?? {
         total_projects: 0,
@@ -329,7 +351,77 @@ export default function DashboardProjectsOverview() {
                             </Box>
                         </Box>
 
-                        <TableContainer>
+                {/* فیلترهای جدول جزییات پروژه: جستجو، عنوان گروه و وضعیت پروژه */}
+                <Box
+                    sx={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: 1.5,
+                        alignItems: 'center',
+                    }}
+                >
+                    <Box sx={{ flex: { xs: '1 1 100%', sm: '1 1 260px' }, minWidth: 220 }}>
+                        <TextField
+                            fullWidth
+                            size="small"
+                            placeholder="جستجو بر اساس نام، نام کوتاه، کد سپهر یا شماره قرارداد"
+                            value={searchInput}
+                            onChange={(event) => {
+                                setSearchInput(event.target.value);
+                                setPage(0);
+                            }}
+                            slotProps={{
+                                input: {
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <SearchIcon fontSize="small" color="action" />
+                                        </InputAdornment>
+                                    ),
+                                },
+                            }}
+                        />
+                    </Box>
+
+                    <Autocomplete
+                        multiple
+                        disableCloseOnSelect
+                        size="small"
+                        options={allGroups}
+                        value={selectedGroups}
+                        onChange={(event, value) => {
+                            setGroups(value.map((option) => option.value));
+                            setPage(0);
+                        }}
+                        getOptionLabel={(option) => option.label}
+                        isOptionEqualToValue={(option, value) => option.value === value.value}
+                        noOptionsText="موردی یافت نشد"
+                        sx={{ flex: { xs: '1 1 100%', sm: '1 1 220px' }, minWidth: 200 }}
+                        renderInput={(params) => (
+                            <TextField {...params} label="عنوان گروه" placeholder="همه گروه‌ها" />
+                        )}
+                    />
+
+                    <Autocomplete
+                        multiple
+                        disableCloseOnSelect
+                        size="small"
+                        options={allStatuses}
+                        value={selectedStatuses}
+                        onChange={(event, value) => {
+                            setStatuses(value.map((option) => option.value));
+                            setPage(0);
+                        }}
+                        getOptionLabel={(option) => option.label}
+                        isOptionEqualToValue={(option, value) => option.value === value.value}
+                        noOptionsText="موردی یافت نشد"
+                        sx={{ flex: { xs: '1 1 100%', sm: '1 1 220px' }, minWidth: 200 }}
+                        renderInput={(params) => (
+                            <TextField {...params} label="وضعیت پروژه" placeholder="همه وضعیت‌ها" />
+                        )}
+                    />
+                </Box>
+
+                <TableContainer>
                             <Table size="small">
                                 <TableHead>
                                     <TableRow>
@@ -339,12 +431,6 @@ export default function DashboardProjectsOverview() {
                                         <TableCell sx={{ fontWeight: 700 }}>عنوان پروژه</TableCell>
                                         <TableCell sx={{ fontWeight: 700 }}>عنوان گروه</TableCell>
                                         <TableCell sx={{ fontWeight: 700 }}>نام کارفرما</TableCell>
-                                        <TableCell align="center" sx={{ fontWeight: 700 }}>
-                                            کشور
-                                        </TableCell>
-                                        <TableCell align="center" sx={{ fontWeight: 700 }}>
-                                            استان
-                                        </TableCell>
                                         <TableCell align="center" sx={{ fontWeight: 700 }}>
                                             وضعیت پروژه
                                         </TableCell>
@@ -356,13 +442,13 @@ export default function DashboardProjectsOverview() {
                                 <TableBody>
                                     {loading && !data ? (
                                         <TableRow>
-                                            <TableCell colSpan={8} align="center">
+                                            <TableCell colSpan={6} align="center">
                                                 <CircularProgress size={24} sx={{ my: 2 }} />
                                             </TableCell>
                                         </TableRow>
                                     ) : rows.length === 0 ? (
                                         <TableRow>
-                                            <TableCell colSpan={8} align="center" sx={{ py: 3 }}>
+                                            <TableCell colSpan={6} align="center" sx={{ py: 3 }}>
                                                 پروژه‌ای یافت نشد
                                             </TableCell>
                                         </TableRow>
@@ -381,9 +467,9 @@ export default function DashboardProjectsOverview() {
                                                         variant="body2"
                                                         fontWeight={600}
                                                         noWrap
-                                                        title={row.project_name || ''}
+                                                        title={row.project_name || row.short_name || ''}
                                                     >
-                                                        {row.project_name || '—'}
+                                                        {row.short_name || row.project_name || '—'}
                                                     </Typography>
                                                 </TableCell>
                                                 <TableCell sx={{ maxWidth: 150 }}>
@@ -409,12 +495,6 @@ export default function DashboardProjectsOverview() {
                                                     >
                                                         {row.employer?.name || '—'}
                                                     </Typography>
-                                                </TableCell>
-                                                <TableCell align="center">
-                                                    {row.country_trans || row.country || '—'}
-                                                </TableCell>
-                                                <TableCell align="center">
-                                                    {row.province_trans || row.province || '—'}
                                                 </TableCell>
                                                 <TableCell align="center">
                                                     <Chip

@@ -220,6 +220,7 @@ class ProjectImportService
 
         $attributes = [
             'project_name' => $projectName,
+            'short_name' => $this->nullableString($raw['short_name']),
             'internal_code' => $internalCode,
             'contract_number' => $this->nullableString($raw['contract_number']),
             'project_dimension' => $this->normalizeDecimalString($raw['project_dimension']),

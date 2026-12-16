@@ -108,6 +108,12 @@ abstract class BaseProjectRequest extends FormRequest
                 'max:250',
             ],
 
+            'short_name' => [
+                'nullable',
+                'string',
+                'max:250',
+            ],
+
             'contract_number' => [
                 'required',
                 'string',
@@ -262,6 +268,7 @@ abstract class BaseProjectRequest extends FormRequest
             // مشخصات کلی قراردادی
             'internal_code' => __('validation.attributes.internal_code'),
             'project_name' => __('validation.attributes.project_name'),
+            'short_name' => __('validation.attributes.short_name'),
             'contract_number' => __('validation.attributes.contract_number'),
             'plan_code' => 'کد طرح',
             'field' => 'رشته',

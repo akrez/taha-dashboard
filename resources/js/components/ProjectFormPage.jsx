@@ -70,6 +70,7 @@ const emptyForm = {
     // مشخصات پروژه
     internal_code: '',
     project_name: '',
+    short_name: '',
     contract_number: '',
     plan_code: '',
 
@@ -529,7 +530,7 @@ export default function ProjectFormPage() {
 
                     <Box role="tabpanel" sx={{ display: tab === 0 ? 'block' : 'none', mt: 1 }}>
                         <FormRow>
-                            <FieldCell span={87} minWidth={240}>
+                            <FieldCell span={55} minWidth={220}>
                                 <TextField
                                     size="small"
                                     fullWidth
@@ -538,6 +539,16 @@ export default function ProjectFormPage() {
                                     value={form.project_name}
                                     onChange={setField('project_name')}
                                     {...requiredErrorProps('project_name')}
+                                    slotProps={{ htmlInput: { maxLength: 250 } }}
+                                />
+                            </FieldCell>
+                            <FieldCell span={32} minWidth={180}>
+                                <TextField
+                                    size="small"
+                                    fullWidth
+                                    label="نام کوتاه پروژه"
+                                    value={form.short_name}
+                                    onChange={setField('short_name')}
                                     slotProps={{ htmlInput: { maxLength: 250 } }}
                                 />
                             </FieldCell>

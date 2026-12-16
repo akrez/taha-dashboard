@@ -255,6 +255,7 @@ return [
         'project_dimension' => 'حجم / طول / ابعاد پروژه',
         'project_group' => 'گروه پروژه',
         'project_name' => 'پروژه',
+        'short_name' => 'نام کوتاه پروژه',
         'project_start_date' => 'تاریخ شروع پروژه',
         'project_type' => 'نوع پروژه',
         'promo_code' => 'کد تبلیغاتی',

@@ -13,4 +13,5 @@ enum ProjectGroupEnum
     case Metro;
     case Shrines;
     case Geotechnics;
+    case IndependentBuilding;
 }

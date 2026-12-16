@@ -43,19 +43,19 @@ class HomeController extends Controller
      */
     public function charts(Request $request): JsonResponse
     {
-        $provinces = $request->query('provinces', $request->query('province', []));
-
-        if (is_string($provinces)) {
-            $provinces = $provinces === '' ? [] : explode(',', $provinces);
-        }
-
-        $provinces = is_array($provinces)
-            ? array_values(array_filter($provinces, fn ($province) => is_string($province) && $province !== ''))
-            : [];
+        $provinces = $this->queryArray($request, 'provinces', 'province');
+        $groups = $this->queryArray($request, 'groups', 'group');
+        $statuses = $this->queryArray($request, 'statuses', 'status');
+        $search = trim((string) $request->query('search', ''));
 
         $data = $this->projectService->dashboardCharts(
             $provinces,
             perPage: 10,
+            filters: [
+                'search' => $search,
+                'groups' => $groups,
+                'statuses' => $statuses,
+            ],
         );
 
         // فهرست صفحه‌بندی‌شده را به ساختار استاندارد data/meta لاراول تبدیل می‌کند.
@@ -64,5 +64,23 @@ class HomeController extends Controller
             ->getData(true);
 
         return response()->json($data);
+    }
+
+    /**
+     * خواندن پارامتر آرایه‌ای از کوئری؛ هم آرایه و هم رشتهٔ جداشده با کاما پشتیبانی می‌شود.
+     *
+     * @return array<int, string>
+     */
+    private function queryArray(Request $request, string $plural, string $singular): array
+    {
+        $value = $request->query($plural, $request->query($singular, []));
+
+        if (is_string($value)) {
+            $value = $value === '' ? [] : explode(',', $value);
+        }
+
+        return is_array($value)
+            ? array_values(array_filter($value, fn ($item) => is_string($item) && $item !== ''))
+            : [];
     }
 }

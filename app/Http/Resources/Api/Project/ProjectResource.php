@@ -19,6 +19,7 @@ class ProjectResource extends JsonResource
             // شناسه و مشخصات پروژه
             'internal_code' => $this->internal_code,
             'project_name' => $this->project_name,
+            'short_name' => $this->short_name,
             'contract_number' => $this->contract_number,
             'plan_code' => $this->plan_code,
 

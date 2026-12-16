@@ -487,7 +487,7 @@ export default function ProjectsTable() {
                     <TextField
                         fullWidth
                         size="small"
-                        placeholder="جستجو بر اساس نام، کد سپهر یا شماره قرارداد"
+                        placeholder="جستجو بر اساس نام، نام کوتاه، کد سپهر یا شماره قرارداد"
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
                         slotProps={{

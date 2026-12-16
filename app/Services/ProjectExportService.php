@@ -17,6 +17,7 @@ class ProjectExportService
      */
     private const COLUMNS = [
         'project_name',
+        'short_name',
         'internal_code',
         'contract_number',
         'project_dimension',
@@ -97,6 +98,7 @@ class ProjectExportService
     {
         return [
             $project->project_name,
+            $project->short_name,
             $project->internal_code,
             $project->contract_number,
             $project->project_dimension,

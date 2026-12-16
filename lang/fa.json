@@ -250,6 +250,7 @@
     "enums.ProjectGroupEnum.Border": "مرزی",
     "enums.ProjectGroupEnum.Building": "ابنیه",
     "enums.ProjectGroupEnum.Geotechnics": "ژئوتکنیک",
+    "enums.ProjectGroupEnum.IndependentBuilding": "ابنیه مستقل",
     "enums.ProjectGroupEnum.Metro": "مترویی",
     "enums.ProjectGroupEnum.RoadRailway": "راه و راه آهن",
     "enums.ProjectGroupEnum.Shrines": "عتبات",

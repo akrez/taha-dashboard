@@ -29,6 +29,7 @@ class ProjectService
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('project_name', 'like', "%{$search}%")
+                        ->orWhere('short_name', 'like', "%{$search}%")
                         ->orWhere('internal_code', 'like', "%{$search}%")
                         ->orWhere('contract_number', 'like', "%{$search}%");
                 });
@@ -92,11 +93,13 @@ class ProjectService
      * (۱۰ پروژه در هر صفحه).
      *
      * @param  array<int, string>  $provinces
+     * @param  array{search?: string, groups?: array<int, string>, statuses?: array<int, string>}  $filters
      * @return array<string, mixed>
      */
-    public function dashboardCharts(array $provinces = [], int $perPage = 10): array
+    public function dashboardCharts(array $provinces = [], int $perPage = 10, array $filters = []): array
     {
         $provinces = $this->normalizeProvinces($provinces);
+        $filters = $this->normalizeFilters($filters);
 
         return [
             'projectsByGroup' => $this->projectsByGroupChart(),
@@ -105,10 +108,41 @@ class ProjectService
             'projectsByContract' => $this->projectsByContractChart(),
             'projectsByActivity' => $this->projectsByActivityChart(),
             'topApprovedProjects' => $this->topApprovedProjectsChart(),
-            'kpis' => $this->projectsKpis($provinces),
+            'kpis' => $this->projectsKpis($provinces, $filters),
             'filters' => $this->projectsFilterOptions(),
             'map' => $this->projectsMap(),
-            'projects' => $this->projectsList($provinces, $perPage),
+            'projects' => $this->projectsList($provinces, $perPage, $filters),
+        ];
+    }
+
+    /**
+     * فیلترهای جستجو، گروه و وضعیت را نرمال‌سازی می‌کند.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{search: string, groups: array<int, string>, statuses: array<int, string>}
+     */
+    protected function normalizeFilters(array $filters): array
+    {
+        $search = Digits::toEnglish(trim((string) ($filters['search'] ?? '')));
+
+        $groups = collect($filters['groups'] ?? [])
+            ->map(fn ($group) => ProjectGroupEnum::fromString((string) $group)?->name)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $statuses = collect($filters['statuses'] ?? [])
+            ->map(fn ($status) => ActivityStatusEnum::fromString((string) $status)?->name)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        return [
+            'search' => $search,
+            'groups' => $groups,
+            'statuses' => $statuses,
         ];
     }
 
@@ -265,11 +299,12 @@ class ProjectService
      * شاخص‌های کلیدی بخش جزییات پروژه (با اعمال فیلتر استان‌ها).
      *
      * @param  array<int, string>  $provinces
+     * @param  array{search: string, groups: array<int, string>, statuses: array<int, string>}  $filters
      * @return array<string, int>
      */
-    protected function projectsKpis(array $provinces): array
+    protected function projectsKpis(array $provinces, array $filters = []): array
     {
-        $filtered = fn () => $this->activeProjects($provinces);
+        $filtered = fn () => $this->activeProjects($provinces, $filters);
 
         return [
             'total_projects' => (int) $filtered()->count(),
@@ -291,7 +326,7 @@ class ProjectService
      * این گزینه‌ها مستقل از فیلترهای فعلی هستند تا کاربر بتواند فیلتر را
      * عوض کند. کشور در این فهرست لازم نیست چون فیلتر کشور حذف شده است.
      *
-     * @return array{provinces: array<int, array<string, string>>}
+     * @return array{provinces: array<int, array<string, string>>, groups: array<int, array<string, string>>, statuses: array<int, array<string, string>>}
      */
     protected function projectsFilterOptions(): array
     {
@@ -317,6 +352,14 @@ class ProjectService
 
         return [
             'provinces' => $provinces,
+            'groups' => array_map(fn (ProjectGroupEnum $group) => [
+                'value' => $group->name,
+                'label' => $group->trans(),
+            ], ProjectGroupEnum::cases()),
+            'statuses' => array_map(fn (ActivityStatusEnum $status) => [
+                'value' => $status->name,
+                'label' => $status->trans(),
+            ], ActivityStatusEnum::cases()),
         ];
     }
 
@@ -360,11 +403,12 @@ class ProjectService
      * ترتیب: تاریخ خاتمه با الحاقیه به‌صورت صعودی و پروژه‌های بدون تاریخ در انتها.
      *
      * @param  array<int, string>  $provinces
+     * @param  array{search: string, groups: array<int, string>, statuses: array<int, string>}  $filters
      * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
      */
-    protected function projectsList(array $provinces, int $perPage)
+    protected function projectsList(array $provinces, int $perPage, array $filters = [])
     {
-        return $this->activeProjects($provinces)
+        return $this->activeProjects($provinces, $filters)
             ->with(['employer', 'addenda'])
             ->orderByRaw('contract_end_date_with_addendum IS NULL')
             ->orderBy('contract_end_date_with_addendum')
@@ -383,14 +427,29 @@ class ProjectService
     }
 
     /**
-     * کوئری پروژه‌های فعال سیستمی با اعمال فهرست استان‌ها.
+     * کوئری پروژه‌های فعال سیستمی با اعمال فیلترهای استان، جستجو، گروه و وضعیت.
      *
      * @param  array<int, string>  $provinces
+     * @param  array{search?: string, groups?: array<int, string>, statuses?: array<int, string>}  $filters
      * @return Builder<Project>
      */
-    protected function activeProjects(array $provinces = []): Builder
+    protected function activeProjects(array $provinces = [], array $filters = []): Builder
     {
+        $search = (string) ($filters['search'] ?? '');
+        $groups = $filters['groups'] ?? [];
+        $statuses = $filters['statuses'] ?? [];
+
         return $this->activeProjectsQuery()
-            ->when($provinces !== [], fn ($query) => $query->whereIn('province', $provinces));
+            ->when($provinces !== [], fn ($query) => $query->whereIn('province', $provinces))
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('project_name', 'like', "%{$search}%")
+                        ->orWhere('short_name', 'like', "%{$search}%")
+                        ->orWhere('internal_code', 'like', "%{$search}%")
+                        ->orWhere('contract_number', 'like', "%{$search}%");
+                });
+            })
+            ->when($groups !== [], fn ($query) => $query->whereIn('project_group', $groups))
+            ->when($statuses !== [], fn ($query) => $query->whereIn('activity_status', $statuses));
     }
 }

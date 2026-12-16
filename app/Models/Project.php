@@ -34,6 +34,7 @@ class Project extends Model
         // شناسه و مشخصات پروژه
         'internal_code',
         'project_name',
+        'short_name',
         'contract_number',
         'plan_code',
 
