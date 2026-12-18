@@ -5,6 +5,10 @@ import { RequireAnyPermission, RequireAuth, RequirePermission, RequireSuperAdmin
 import HomeIndex from './components/HomeIndex';
 import LinksTable from './components/LinksTable';
 import MyPayslipsPage from './components/MyPayslipsPage';
+import NewsArchive from './components/NewsArchive';
+import NewsDetail from './components/NewsDetail';
+import NewsFormPage from './components/NewsFormPage';
+import NewsTable from './components/NewsTable';
 import PayslipUploadPage from './components/PayslipUploadPage';
 import PayslipsTable from './components/PayslipsTable';
 import ProjectAddendaPage from './components/ProjectAddendaPage';
@@ -57,6 +61,44 @@ export default function AppRoutes() {
                                 </RequirePermission>
                             </RequireAuth>
                         }
+                    />
+                    <Route
+                        path="news"
+                        element={<NewsArchive />}
+                    />
+                    <Route
+                        path="news/manage"
+                        element={
+                            <RequireAuth>
+                                <RequirePermission permission="News">
+                                    <NewsTable />
+                                </RequirePermission>
+                            </RequireAuth>
+                        }
+                    />
+                    <Route
+                        path="news/manage/create"
+                        element={
+                            <RequireAuth>
+                                <RequirePermission permission="News">
+                                    <NewsFormPage />
+                                </RequirePermission>
+                            </RequireAuth>
+                        }
+                    />
+                    <Route
+                        path="news/manage/:id/edit"
+                        element={
+                            <RequireAuth>
+                                <RequirePermission permission="News">
+                                    <NewsFormPage />
+                                </RequirePermission>
+                            </RequireAuth>
+                        }
+                    />
+                    <Route
+                        path="news/:id"
+                        element={<NewsDetail />}
                     />
                     <Route
                         path="employers"

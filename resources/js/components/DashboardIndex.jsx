@@ -25,6 +25,7 @@ import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import DashboardProjectsOverview from './DashboardProjectsOverview';
+import NewsStrip from './NewsStrip';
 import SlidesCarousel, { SLIDESHOW_HEIGHT } from './SlidesCarousel';
 import SlideshowSidebar from './SlideshowSidebar';
 
@@ -220,7 +221,7 @@ function PremiumCard({ title, subtitle, icon, badge, kpiTotal, kpiLabel, kpiCurr
 }
 
 export default function DashboardIndex() {
-    const { visits, slides, links, loading } = useOutletContext();
+    const { visits, slides, news, links, loading } = useOutletContext();
     const [chartData, setChartData] = useState(null);
     const [chartLoading, setChartLoading] = useState(true);
 
@@ -772,6 +773,9 @@ export default function DashboardIndex() {
                     )}
                 </PremiumCard>
             </Box>
+
+            {/* ردیف اخبار بالای نمودارهای آمار بازدید */}
+            <NewsStrip news={news} />
 
             {/* عنوان بخش آمار واقعی بازدیدها */}
             <Box

@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\HomeController;
 use App\Http\Controllers\Api\LinkController;
 use App\Http\Controllers\Api\MaintenanceController;
 use App\Http\Controllers\Api\MyPayslipController;
+use App\Http\Controllers\Api\NewsController;
 use App\Http\Controllers\Api\PayslipUploadController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\RoleController;
@@ -40,6 +41,14 @@ Route::middleware('auth:api')->group(function () use ($permission, $superAdmin) 
         Route::post('/', 'store');
         Route::put('/{link}', 'update');
         Route::delete('/{link}', 'destroy');
+    });
+
+    Route::prefix('news')->middleware($permission(PermissionEnum::News))->controller(NewsController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::get('/{news}', 'show');
+        Route::put('/{news}', 'update');
+        Route::delete('/{news}', 'destroy');
     });
 
     Route::prefix('employers')->middleware($permission(PermissionEnum::Employer))->controller(EmployerController::class)->group(function () {
@@ -125,3 +134,7 @@ Route::middleware('auth:api')->group(function () use ($permission, $superAdmin) 
 
 Route::get('/', [HomeController::class, 'index']);
 Route::get('/dashboard-charts', [HomeController::class, 'charts']);
+
+// فهرست و جزئیات عمومی اخبار (بدون نیاز به ورود) برای صفحهٔ آرشیو و صفحهٔ خبر.
+Route::get('/news-feed', [NewsController::class, 'publicFeed']);
+Route::get('/news-feed/{news}', [NewsController::class, 'publicShow']);

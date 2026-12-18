@@ -34,6 +34,7 @@ import {
     Login as LoginIcon,
     LockReset as LockResetIcon,
     LogoutOutlined,
+    Newspaper as NewspaperIcon,
     Receipt as MyPayslipIcon,
     ReceiptLong as PayslipIcon,
     Security as RolesIcon,
@@ -53,6 +54,7 @@ const navItems = [
     { key: 'visits', label: 'بازدیدها', path: '/visits', icon: <VisibilityIcon />, permission: 'VisitIndex' },
     { key: 'slides', label: 'اسلایدها', path: '/slides', icon: <SlideshowIcon />, permission: 'Slide' },
     { key: 'links', label: 'لینک‌ها', path: '/links', icon: <LinkIcon />, permission: 'Link' },
+    { key: 'news', label: 'اخبار', path: '/news', icon: <NewspaperIcon /> },
     { key: 'employers', label: 'کارفرمایان', path: '/employers', icon: <EmployerIcon />, permission: 'Employer' },
     { key: 'projects', label: 'پروژه‌ها', path: '/projects', icon: <ProjectsIcon />, permission: 'Project' },
     { key: 'users', label: 'کاربران', path: '/users', icon: <UsersIcon />, permissions: ['UserManager', 'UserIndex'] },
@@ -147,6 +149,7 @@ export default function HomeIndex() {
     const today = homeData?.date ?? null;
     const visits = homeData?.visits ?? null;
     const slides = homeData?.slides ?? [];
+    const news = homeData?.news ?? [];
     const links = homeData?.links ?? [];
 
     const handleMenuOpen = (event) => setMenuAnchor(event.currentTarget);
@@ -469,7 +472,7 @@ export default function HomeIndex() {
                         p: location.pathname === '/' ? 0 : { xs: 2, sm: 3 },
                     }}
                 >
-                    <Outlet context={{ visits, slides, links, loading: homeLoading }} />
+                    <Outlet context={{ visits, slides, news, links, loading: homeLoading }} />
                 </Box>
                 <Footer
                     visits={visits}

@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\Link\LinkResource;
+use App\Http\Resources\Api\News\NewsResource;
 use App\Http\Resources\Api\Project\ProjectResource;
 use App\Http\Resources\Api\Slide\SlideResource;
 use App\Services\LinkService;
+use App\Services\NewsService;
 use App\Services\ProjectService;
 use App\Services\SlideService;
 use App\Services\VisitService;
@@ -20,6 +22,7 @@ class HomeController extends Controller
         protected VisitService $visitService,
         protected LinkService $linkService,
         protected ProjectService $projectService,
+        protected NewsService $newsService,
     ) {}
 
     public function index(): JsonResponse
@@ -27,6 +30,7 @@ class HomeController extends Controller
         return response()->json([
             'visits' => $this->visitService->stats(),
             'slides' => SlideResource::collection($this->slideService->visible()),
+            'news' => NewsResource::collection($this->newsService->homeFeed()),
             'links' => LinkResource::collection($this->linkService->visible()),
             'date' => [
                 'jalali' => verta()->now()->format('l j F Y'),

@@ -8,6 +8,7 @@ enum PermissionEnum
 
     case VisitIndex;
     case Slide;
+    case News;
     case Link;
     case Employer;
     case Project;
