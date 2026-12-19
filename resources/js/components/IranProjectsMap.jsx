@@ -94,6 +94,65 @@ function LegendItem({ color, border, label }) {
  * برای افزودن کشور جدید کافی است استان‌های آن با همان پروجکشن به
  * REGION_COUNTRIES اضافه شود.
  */
+function flagBand(tL, tR, bL, bR) {
+    return (
+        `M0 ${tL} C14 ${tL - 0.6} 28 ${tR - 1.2} 42 ${tR} ` +
+        `L42 ${bR} C28 ${bR + 1.2} 14 ${bL + 0.6} 0 ${bL} Z`
+    );
+}
+
+/**
+ * پرچم کوچک ایران که در میان خلیج فارس روی میله کاشته شده و پارچهٔ آن
+ * با بادِ ملایم موج می‌خورد (حرکت با SMIL تا به CSS/انیمیشن بیرونی نیاز نباشد).
+ */
+function SeaFlag() {
+    return (
+        <g aria-hidden="true" style={{ pointerEvents: 'none' }}>
+            {/* سایهٔ ملایم پرچم روی سطح آب */}
+            <ellipse cx={578} cy={709.5} rx={5.5} ry={1.8} fill="rgba(2, 6, 23, 0.42)" />
+            {/* میلهٔ فلزی */}
+            <rect x={576.7} y={634.5} width={2.6} height={75} rx={1.3} fill="url(#flagPole)" />
+            <circle cx={578} cy={634.2} r={2.7} fill="#fcd34d" />
+            {/* پارچهٔ سهرنگ با موج */}
+            <g transform="translate(578 654)">
+                <g>
+                    <animateTransform
+                        attributeName="transform"
+                        type="skewY"
+                        values="0;3.4;0;-3.4;0"
+                        keyTimes="0;0.25;0.5;0.75;1"
+                        dur="2.8s"
+                        repeatCount="indefinite"
+                    />
+                    <g>
+                        <animateTransform
+                            attributeName="transform"
+                            type="scale"
+                            values="1 1;0.982 1;1 1;0.982 1;1 1"
+                            keyTimes="0;0.25;0.5;0.75;1"
+                            dur="2.8s"
+                            repeatCount="indefinite"
+                        />
+                        <path d={flagBand(-16, -19, -5.33, -8.33)} fill="#239f40" />
+                        <path d={flagBand(-5.33, -8.33, 5.33, 2.67)} fill="#ffffff" />
+                        <path d={flagBand(5.33, 2.67, 16, 13)} fill="#da0000" />
+                        <rect x={18.6} y={-0.4} width={4.8} height={0.8} rx={0.4} fill="#da0000" />
+                        <path
+                            d={
+                                'M20.9 -4.8 C20.4 -3.6 20.2 -1.6 21 -0.2 ' +
+                                'C21.8 -1.6 21.6 -3.6 21.1 -4.8 Z ' +
+                                'M20.9 4.8 C20.4 3.6 20.2 1.6 21 0.2 ' +
+                                'C21.8 1.6 21.6 3.6 21.1 4.8 Z'
+                            }
+                            fill="#da0000"
+                        />
+                    </g>
+                </g>
+            </g>
+        </g>
+    );
+}
+
 export default function IranProjectsMap({
     counts = {},
     activeProvinceNames = [],
@@ -237,8 +296,14 @@ export default function IranProjectsMap({
                                 <stop offset="100%" stopColor="#1d4ed8" />
                             </linearGradient>
                             <linearGradient id="gulfWater" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.4" />
-                                <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.28" />
+                                <stop offset="0%" stopColor="#5eead4" stopOpacity="0.92" />
+                                <stop offset="45%" stopColor="#22d3ee" stopOpacity="0.82" />
+                                <stop offset="100%" stopColor="#0e7490" stopOpacity="0.74" />
+                            </linearGradient>
+                            <linearGradient id="flagPole" x1="0" y1="0" x2="1" y2="0">
+                                <stop offset="0%" stopColor="#e2e8f0" />
+                                <stop offset="45%" stopColor="#94a3b8" />
+                                <stop offset="100%" stopColor="#475569" />
                             </linearGradient>
                             <filter id="gulfWaterSoft" x="-6%" y="-6%" width="112%" height="112%">
                                 <feGaussianBlur stdDeviation="1.6" />
@@ -252,8 +317,8 @@ export default function IranProjectsMap({
                                     key={body.name}
                                     d={body.d}
                                     fill="url(#gulfWater)"
-                                    stroke="rgba(56, 189, 248, 0.35)"
-                                    strokeWidth={0.7}
+                                    stroke="rgba(153, 246, 228, 0.55)"
+                                    strokeWidth={0.8}
                                     strokeLinejoin="round"
                                     fillRule="evenodd"
                                 />
@@ -293,7 +358,7 @@ export default function IranProjectsMap({
                             </g>
                         ))}
 
-                        {/* برچسب آب‌های جنوبی روی لایهٔ خشکی. */}
+                        {/* برچسب آب‌های جنوبی و شمالی روی لایهٔ خشکی. */}
                         {GULF_WATER_LABELS.map((label) => (
                             <text
                                 key={label.name}
@@ -302,7 +367,7 @@ export default function IranProjectsMap({
                                 textAnchor="middle"
                                 aria-hidden="true"
                                 style={{
-                                    fill: 'rgba(147, 197, 253, 0.92)',
+                                    fill: 'rgba(204, 251, 241, 0.95)',
                                     fontSize: 20,
                                     fontWeight: 700,
                                     letterSpacing: 1,
@@ -315,6 +380,9 @@ export default function IranProjectsMap({
                                 {label.name}
                             </text>
                         ))}
+
+                        {/* پرچم ایران در میان خلیج فارس. */}
+                        <SeaFlag />
                     </Box>
                 </Box>
 
@@ -359,8 +427,8 @@ export default function IranProjectsMap({
                     <LegendItem color="#38bdf8" border="#e0f2fe" label="انتخاب‌شده" />
                     <LegendItem color={IDLE_FILL} border={IDLE_STROKE} label="بدون پروژه" />
                     <LegendItem
-                        color="rgba(56, 189, 248, 0.35)"
-                        border="rgba(56, 189, 248, 0.5)"
+                        color="rgba(45, 212, 191, 0.45)"
+                        border="rgba(153, 246, 228, 0.65)"
                         label="پهنهٔ آبی"
                     />
                 </Box>
