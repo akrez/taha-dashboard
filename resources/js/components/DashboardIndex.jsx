@@ -777,6 +777,99 @@ export default function DashboardIndex() {
             {/* ردیف اخبار بالای نمودارهای آمار بازدید */}
             <NewsStrip news={news} />
 
+            {/* بخش لینک‌ها بالای نمودارهای آمار بازدید */}
+            {bottomLinks.length > 0 && (
+                <Box
+                    sx={{
+                        px: { xs: 2, sm: 3 },
+                        mt: 4,
+                        mb: 1.5,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 1.25,
+                    }}
+                >
+                    <Box sx={{ width: 4, height: 24, borderRadius: 2, bgcolor: '#1d4ed8' }} />
+                    <Typography variant="h6" fontWeight={700} sx={{ color: '#0a1128', fontSize: '1.15rem' }}>
+                        لینک‌های مفید
+                    </Typography>
+                </Box>
+            )}
+
+            {bottomLinks.length > 0 && (
+                <Box
+                    sx={{
+                        display: 'grid',
+                        gap: 2,
+                        px: { xs: 2, sm: 3 },
+                        mb: 3,
+                        gridTemplateColumns: {
+                            xs: 'repeat(3, minmax(0, 1fr))',
+                            sm: 'repeat(4, minmax(0, 1fr))',
+                            md: 'repeat(6, minmax(0, 1fr))',
+                            xl: 'repeat(12, minmax(0, 1fr))',
+                        },
+                    }}
+                >
+                    {bottomLinks.map((link) => (
+                        <Card
+                            key={link.id}
+                            component="a"
+                            href={link.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            elevation={0}
+                            sx={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                height: '100%',
+                                overflow: 'hidden',
+                                textDecoration: 'none',
+                                color: 'text.primary',
+                                border: '1px solid',
+                                borderColor: 'divider',
+                                transition: 'transform 150ms ease, box-shadow 150ms ease',
+                                '&:hover': {
+                                    transform: 'translateY(-2px)',
+                                    boxShadow: 3,
+                                },
+                            }}
+                        >
+                            <Box
+                                sx={{
+                                    width: '100%',
+                                    aspectRatio: '1 / 1',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    bgcolor: 'action.hover',
+                                    backgroundImage: link.file_url
+                                        ? `url(${link.file_url})`
+                                        : 'none',
+                                    backgroundSize: 'cover',
+                                    backgroundPosition: 'center',
+                                }}
+                            >
+                                {!link.file_url && <LinkIcon color="disabled" />}
+                            </Box>
+                            <Typography
+                                variant="caption"
+                                sx={{
+                                    p: 1,
+                                    fontWeight: 700,
+                                    textAlign: 'center',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                }}
+                            >
+                                {link.title}
+                            </Typography>
+                        </Card>
+                    ))}
+                </Box>
+            )}
+
             {/* عنوان بخش آمار واقعی بازدیدها */}
             <Box
                 sx={{
@@ -914,80 +1007,6 @@ export default function DashboardIndex() {
                     </Box>
                 </PremiumCard>
             </Box>
-
-            {bottomLinks.length > 0 && (
-                <Box
-                    sx={{
-                        display: 'grid',
-                        gap: 2,
-                        px: { xs: 2, sm: 3 },
-                        mb: 3,
-                        gridTemplateColumns: {
-                            xs: 'repeat(3, minmax(0, 1fr))',
-                            sm: 'repeat(4, minmax(0, 1fr))',
-                            md: 'repeat(6, minmax(0, 1fr))',
-                            xl: 'repeat(12, minmax(0, 1fr))',
-                        },
-                    }}
-                >
-                    {bottomLinks.map((link) => (
-                        <Card
-                            key={link.id}
-                            component="a"
-                            href={link.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            elevation={0}
-                            sx={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                height: '100%',
-                                overflow: 'hidden',
-                                textDecoration: 'none',
-                                color: 'text.primary',
-                                border: '1px solid',
-                                borderColor: 'divider',
-                                transition: 'transform 150ms ease, box-shadow 150ms ease',
-                                '&:hover': {
-                                    transform: 'translateY(-2px)',
-                                    boxShadow: 3,
-                                },
-                            }}
-                        >
-                            <Box
-                                sx={{
-                                    width: '100%',
-                                    aspectRatio: '1 / 1',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    bgcolor: 'action.hover',
-                                    backgroundImage: link.file_url
-                                        ? `url(${link.file_url})`
-                                        : 'none',
-                                    backgroundSize: 'cover',
-                                    backgroundPosition: 'center',
-                                }}
-                            >
-                                {!link.file_url && <LinkIcon color="disabled" />}
-                            </Box>
-                            <Typography
-                                variant="caption"
-                                sx={{
-                                    p: 1,
-                                    fontWeight: 700,
-                                    textAlign: 'center',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap',
-                                }}
-                            >
-                                {link.title}
-                            </Typography>
-                        </Card>
-                    ))}
-                </Box>
-            )}
         </>
     );
 }

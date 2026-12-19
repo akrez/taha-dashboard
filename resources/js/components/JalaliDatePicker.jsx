@@ -1,10 +1,20 @@
 import DatePicker from 'react-multi-date-picker';
+import TimePicker from 'react-multi-date-picker/plugins/time_picker';
 import persian from 'react-date-object/calendars/persian';
 import persian_fa from 'react-date-object/locales/persian_fa';
-import { Box, TextField as MuiTextField } from '@mui/material';
+import {
+    Box,
+    IconButton,
+    InputAdornment,
+    TextField as MuiTextField,
+} from '@mui/material';
+import { Clear as ClearIcon } from '@mui/icons-material';
 import { toEnglishDigits } from '../jalali';
 
-export default function JalaliDatePicker({ label, value, onChange, size = 'small' }) {
+export default function JalaliDatePicker({ label, value, onChange, size = 'small', withTime = false }) {
+    const format = withTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD';
+    const placeholder = withTime ? '1403-05-21 14:30' : '1403-05-21';
+
     return (
         // ریشهٔ DatePicker یک `inline-block` است و به‌اندازهٔ سلول گرید کشیده نمی‌شود؛
         // مجبورش می‌کنیم عرض سلول را کامل پر کند تا فاصلهٔ خالی کنار فیلد نماند.
@@ -19,10 +29,11 @@ export default function JalaliDatePicker({ label, value, onChange, size = 'small
         >
             <DatePicker
                 value={value || ''}
-                onChange={(date) => onChange(date ? toEnglishDigits(date.format('YYYY-MM-DD')) : '')}
+                onChange={(date) => onChange(date ? toEnglishDigits(date.format(format)) : '')}
                 calendar={persian}
                 locale={persian_fa}
-                format="YYYY-MM-DD"
+                format={format}
+                plugins={withTime ? [<TimePicker key="time" position="bottom" />] : []}
                 calendarPosition="bottom-right"
                 editable={false}
                 portal
@@ -33,8 +44,29 @@ export default function JalaliDatePicker({ label, value, onChange, size = 'small
                         label={label}
                         value={formattedValue}
                         onClick={openCalendar}
-                        placeholder="1403-05-21"
-                        slotProps={{ htmlInput: { readOnly: true, dir: 'ltr' } }}
+                        placeholder={placeholder}
+                        slotProps={{
+                            htmlInput: { readOnly: true, dir: 'ltr' },
+                            input: {
+                                // فیلد قابل ویرایش نیست؛ این دکمه امکان خالی‌کردن مقدار انتخاب‌شده را می‌دهد.
+                                endAdornment: value ? (
+                                    <InputAdornment position="end">
+                                        <IconButton
+                                            size="small"
+                                            edge="end"
+                                            aria-label="پاک کردن تاریخ"
+                                            onMouseDown={(event) => event.preventDefault()}
+                                            onClick={(event) => {
+                                                event.stopPropagation();
+                                                onChange('');
+                                            }}
+                                        >
+                                            <ClearIcon fontSize="small" />
+                                        </IconButton>
+                                    </InputAdornment>
+                                ) : null,
+                            },
+                        }}
                     />
                 )}
             />

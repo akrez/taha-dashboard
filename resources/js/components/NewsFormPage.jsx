@@ -7,6 +7,7 @@ import {
     Card,
     CardContent,
     CircularProgress,
+    Divider,
     IconButton,
     Stack,
     Switch,
@@ -44,8 +45,7 @@ const emptyForm = {
     short_description: '',
     description: '',
     publish_date: '',
-    sort_order: 0,
-    is_visible: true,
+    expiry_date: '',
     show_on_home: true,
 };
 
@@ -86,8 +86,7 @@ export default function NewsFormPage() {
                     description: item.description ?? '',
                     // فرم شمسی است و سرور مقدار میلادی را برمی‌گرداند؛ نسخهٔ شمسی را نمایش می‌دهیم.
                     publish_date: item.publish_date_jalali ?? '',
-                    sort_order: item.sort_order ?? 0,
-                    is_visible: Boolean(item.is_visible),
+                    expiry_date: item.expiry_date_jalali ?? '',
                     show_on_home: Boolean(item.show_on_home),
                 });
                 setPreview(item.image_url ?? null);
@@ -135,8 +134,7 @@ export default function NewsFormPage() {
         payload.append('short_description', form.short_description ?? '');
         payload.append('description', form.description ?? '');
         payload.append('publish_date', form.publish_date ?? '');
-        payload.append('sort_order', String(form.sort_order ?? 0));
-        payload.append('is_visible', form.is_visible ? '1' : '0');
+        payload.append('expiry_date', form.expiry_date ?? '');
         payload.append('show_on_home', form.show_on_home ? '1' : '0');
 
         if (image) {
@@ -190,7 +188,7 @@ export default function NewsFormPage() {
     return (
         <Card>
             <CardContent>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2, minHeight: 48 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5, minHeight: 48 }}>
                     <IconButton
                         onClick={() => navigate('/news/manage')}
                         aria-label="بازگشت"
@@ -203,7 +201,7 @@ export default function NewsFormPage() {
                     </Typography>
                 </Box>
 
-                <Box component="form" onSubmit={submit}>
+                <Box component="form" onSubmit={submit} sx={{ maxWidth: 940, mx: 'auto' }}>
                     {formError && (
                         <Alert severity="error" sx={{ mb: 2 }}>
                             {formError}
@@ -213,127 +211,145 @@ export default function NewsFormPage() {
                     <Box
                         sx={{
                             display: 'grid',
-                            gap: 2,
-                            gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
+                            gap: 3,
+                            gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 2fr) minmax(0, 1fr)' },
                         }}
                     >
-                        <TextField
-                            size="small"
-                            fullWidth
-                            required
-                            autoFocus
-                            label="عنوان"
-                            value={form.title}
-                            onChange={(event) =>
-                                setForm((current) => ({ ...current, title: event.target.value }))
-                            }
-                            sx={{ gridColumn: '1 / -1' }}
-                        />
-
-                        <TextField
-                            size="small"
-                            fullWidth
-                            label="توضیح کوتاه"
-                            value={form.short_description}
-                            onChange={(event) =>
-                                setForm((current) => ({ ...current, short_description: event.target.value }))
-                            }
-                            helperText="برای کارت‌های صفحهٔ اول و آرشیو استفاده می‌شود"
-                            sx={{ gridColumn: '1 / -1' }}
-                        />
-
-                        <TextField
-                            size="small"
-                            fullWidth
-                            multiline
-                            minRows={6}
-                            label="توضیحات"
-                            value={form.description}
-                            onChange={(event) =>
-                                setForm((current) => ({ ...current, description: event.target.value }))
-                            }
-                            sx={{ gridColumn: '1 / -1' }}
-                        />
-
-                        <JalaliDatePicker
-                            label="تاریخ انتشار"
-                            value={form.publish_date}
-                            onChange={(value) => setForm((current) => ({ ...current, publish_date: value }))}
-                        />
-
-                        <TextField
-                            size="small"
-                            fullWidth
-                            type="number"
-                            label="ترتیب"
-                            value={form.sort_order}
-                            onChange={(event) =>
-                                setForm((current) => ({
-                                    ...current,
-                                    sort_order: Number(event.target.value),
-                                }))
-                            }
-                            slotProps={{ htmlInput: { step: '1', min: 0 } }}
-                        />
-
-                        <Box
-                            sx={{
-                                gridColumn: '1 / -1',
-                                p: 2,
-                                border: '1px dashed',
-                                borderColor: 'divider',
-                                borderRadius: 2,
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 2,
-                                flexWrap: 'wrap',
-                            }}
-                        >
-                            <Box
-                                component="img"
-                                src={preview ?? ''}
-                                alt=""
-                                sx={{
-                                    width: 176,
-                                    height: 110,
-                                    objectFit: 'cover',
-                                    borderRadius: 1,
-                                    bgcolor: 'action.hover',
-                                    visibility: preview ? 'visible' : 'hidden',
-                                }}
+                        {/* ستون اصلی: متن خبر */}
+                        <Stack spacing={2}>
+                            <TextField
+                                size="small"
+                                fullWidth
+                                required
+                                autoFocus
+                                label="عنوان"
+                                placeholder="عنوان خبر…"
+                                value={form.title}
+                                onChange={(event) =>
+                                    setForm((current) => ({ ...current, title: event.target.value }))
+                                }
                             />
-                            <Stack spacing={1}>
-                                <Button variant="outlined" component="label" startIcon={<ImageIcon />}>
+                            <TextField
+                                size="small"
+                                fullWidth
+                                label="توضیح کوتاه"
+                                placeholder="یک خلاصهٔ یک‌خطی برای کارت‌های صفحهٔ اول و آرشیو"
+                                helperText="برای کارت‌های صفحهٔ اول و آرشیو استفاده می‌شود"
+                                value={form.short_description}
+                                onChange={(event) =>
+                                    setForm((current) => ({ ...current, short_description: event.target.value }))
+                                }
+                            />
+                            <TextField
+                                size="small"
+                                fullWidth
+                                multiline
+                                minRows={9}
+                                label="توضیحات"
+                                placeholder="متن کامل خبر…"
+                                value={form.description}
+                                onChange={(event) =>
+                                    setForm((current) => ({ ...current, description: event.target.value }))
+                                }
+                            />
+                        </Stack>
+
+                        {/* ستون کناری: زمان‌بندی، تصویر و تنظیمات */}
+                        <Stack spacing={2}>
+                            <Box
+                                sx={{
+                                    p: 2,
+                                    borderRadius: 2,
+                                    border: '1px solid',
+                                    borderColor: 'divider',
+                                    bgcolor: 'grey.50',
+                                }}
+                            >
+                                <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5 }}>
+                                    زمان نمایش
+                                </Typography>
+                                <Stack spacing={2}>
+                                    <JalaliDatePicker
+                                        withTime
+                                        label="تاریخ انتشار"
+                                        value={form.publish_date}
+                                        onChange={(value) =>
+                                            setForm((current) => ({ ...current, publish_date: value }))
+                                        }
+                                    />
+                                    <JalaliDatePicker
+                                        withTime
+                                        label="تاریخ انقضا"
+                                        value={form.expiry_date}
+                                        onChange={(value) =>
+                                            setForm((current) => ({ ...current, expiry_date: value }))
+                                        }
+                                    />
+                                    <Typography variant="caption" color="text.secondary">
+                                        ساعت خالی یعنی «۰۰:۰۰»؛ تاریخ انتشار خالی یعنی «همین حالا» و تاریخ انقضای خالی یعنی خبر همیشه نمایش داده می‌شود.
+                                    </Typography>
+                                </Stack>
+                            </Box>
+
+                            <Box
+                                sx={{
+                                    p: 2,
+                                    borderRadius: 2,
+                                    border: '1px solid',
+                                    borderColor: 'divider',
+                                }}
+                            >
+                                <Box
+                                    sx={{
+                                        width: '100%',
+                                        aspectRatio: '16 / 10',
+                                        borderRadius: 1.5,
+                                        bgcolor: 'action.hover',
+                                        backgroundImage: preview ? `url(${preview})` : 'none',
+                                        backgroundSize: 'cover',
+                                        backgroundPosition: 'center',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        mb: 1.5,
+                                    }}
+                                >
+                                    {!preview && <ImageIcon color="disabled" />}
+                                </Box>
+                                <Button
+                                    variant="outlined"
+                                    component="label"
+                                    fullWidth
+                                    startIcon={<ImageIcon />}
+                                >
                                     انتخاب تصویر
                                     <input hidden type="file" accept="image/*" onChange={handleImage} />
                                 </Button>
-                                <Typography variant="caption" color="text.secondary">
+                                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
                                     فرمت‌های تصویری، حداکثر ۵ مگابایت
                                 </Typography>
-                            </Stack>
-                        </Box>
-
-                        <Box
-                            sx={{
-                                gridColumn: '1 / -1',
-                                display: 'flex',
-                                gap: 3,
-                                flexWrap: 'wrap',
-                            }}
-                        >
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                <Switch
-                                    checked={form.is_visible}
-                                    onChange={(event) =>
-                                        setForm((current) => ({
-                                            ...current,
-                                            is_visible: event.target.checked,
-                                        }))
-                                    }
-                                />
-                                <Typography variant="body2">نمایش</Typography>
                             </Box>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+
+                            <Box
+                                sx={{
+                                    p: 2,
+                                    borderRadius: 2,
+                                    border: '1px solid',
+                                    borderColor: 'divider',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: 1,
+                                }}
+                            >
+                                <Box>
+                                    <Typography variant="subtitle2" fontWeight={700}>
+                                        نمایش در صفحه اول
+                                    </Typography>
+                                    <Typography variant="caption" color="text.secondary">
+                                        نمایش در ردیف اخبار بالای صفحهٔ اصلی
+                                    </Typography>
+                                </Box>
                                 <Switch
                                     checked={form.show_on_home}
                                     onChange={(event) =>
@@ -343,23 +359,21 @@ export default function NewsFormPage() {
                                         }))
                                     }
                                 />
-                                <Typography variant="body2">نمایش در صفحه اول</Typography>
                             </Box>
-                        </Box>
+                        </Stack>
                     </Box>
+
+                    <Divider sx={{ mt: 4 }} />
 
                     <Box
                         sx={{
                             position: 'sticky',
                             bottom: 0,
-                            mt: 4,
                             py: 2,
                             display: 'flex',
                             justifyContent: 'flex-end',
                             gap: 1,
                             bgcolor: 'background.paper',
-                            borderTop: 1,
-                            borderColor: 'divider',
                         }}
                     >
                         <Button onClick={() => navigate('/news/manage')} disabled={saving}>

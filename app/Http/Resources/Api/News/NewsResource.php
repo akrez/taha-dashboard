@@ -18,12 +18,17 @@ class NewsResource extends JsonResource
             'title' => $this->title,
             'short_description' => $this->short_description,
             'description' => $this->description,
-            // تاریخ در پایگاه داده میلادی است؛ نسخهٔ شمسی برای فرم و برچسب نمایش آماده می‌شود.
-            'publish_date' => $this->publish_date?->format('Y-m-d'),
-            'publish_date_jalali' => $this->publish_date ? verta($this->publish_date)->format('Y-m-d') : null,
-            'publish_date_label' => $this->publish_date ? verta($this->publish_date)->format('j F Y') : null,
-            'sort_order' => $this->sort_order,
-            'is_visible' => $this->is_visible,
+            // تاریخ‌ها در پایگاه داده میلادی هستند؛ نسخهٔ شمسی برای فرم و برچسب نمایش آماده می‌شود.
+            'publish_date' => $this->publish_date?->format('Y-m-d H:i'),
+            'publish_date_jalali' => $this->publish_date ? verta($this->publish_date)->format('Y-m-d H:i') : null,
+            'publish_date_label' => $this->publish_date
+                ? verta($this->publish_date)->format('j F Y').' - '.verta($this->publish_date)->format('H:i')
+                : null,
+            'expiry_date' => $this->expiry_date?->format('Y-m-d H:i'),
+            'expiry_date_jalali' => $this->expiry_date ? verta($this->expiry_date)->format('Y-m-d H:i') : null,
+            'expiry_date_label' => $this->expiry_date
+                ? verta($this->expiry_date)->format('j F Y').' - '.verta($this->expiry_date)->format('H:i')
+                : null,
             'show_on_home' => $this->show_on_home,
             'image_url' => $this->file ? app(FileService::class)->url($this->file) : null,
             'created_at' => $this->created_at,

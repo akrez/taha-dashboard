@@ -13,7 +13,8 @@ class NewsService
     public function __construct(protected FileService $files) {}
 
     /**
-     * اخبار منتشرشده (نمایش‌دار و رسیده به تاریخ انتشار)، به‌ترتیب نمایش.
+     * اخبار منتشرشده (تاریخ انتشار رسیده و تاریخ انقضا نرسیده يا نداشته)،
+     * به‌ترتیب نزولی تاریخ انتشار.
      */
     public function published(): Collection
     {
@@ -31,19 +32,19 @@ class NewsService
     }
 
     /**
-     * همهٔ اخبار، به‌ترتیب نمایش، برای صفحهٔ مدیریت.
+     * همهٔ اخبار، به‌ترتیب نزولی تاریخ انتشار، برای صفحهٔ مدیریت.
      */
     public function index(): Collection
     {
         return News::query()
             ->with('file')
-            ->orderBy('sort_order')
-            ->orderBy('id')
+            ->orderByDesc('publish_date')
+            ->orderByDesc('id')
             ->get();
     }
 
     /**
-     * نسخهٔ منتشرشدهٔ یک خبر مشخص؛ در صورت نبودن/منتشرنبودن، null برمی‌گرداند.
+     * نسخهٔ منتشرشدهٔ یک خبر مشخص؛ در صورت منتشرنبودن، null برمی‌گرداند.
      */
     public function findPublished(News $news): ?News
     {
@@ -59,12 +60,12 @@ class NewsService
     {
         $news = new News($data);
         $news->created_by = $createdBy;
-        $news->publish_date = $this->normalizeDate($data['publish_date'] ?? null);
 
         if ($image) {
             $news->file_hash = $this->files->store($image, $createdBy)?->hash;
         }
 
+        $this->fillDates($news, $data);
         $news->save();
 
         return $news;
@@ -77,14 +78,11 @@ class NewsService
     {
         $news->fill($data);
 
-        if (array_key_exists('publish_date', $data)) {
-            $news->publish_date = $this->normalizeDate($data['publish_date'] ?? null);
-        }
-
         if ($image) {
             $news->file_hash = $this->files->store($image, $news->created_by)?->hash;
         }
 
+        $this->fillDates($news, $data);
         $news->save();
 
         return $news;
@@ -96,29 +94,43 @@ class NewsService
     }
 
     /**
-     * سازندهٔ کوئری اخبار منتشرشده؛ تاریخ خالی به‌معنای «همین حالا» و منتشرشده است.
+     * تاریخ‌های شمسی فرم را به میلادی تبدیل و روی مدل می‌نشاند.
+     * تاریخ انتشار خالی یعنی «امروز» و تاریخ انقضای خالی یعنی «بدون انقضا».
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function fillDates(News $news, array $data): void
+    {
+        $news->publish_date = $this->toGregorian($data['publish_date'] ?? null) ?? now();
+        $news->expiry_date = $this->toGregorian($data['expiry_date'] ?? null);
+    }
+
+    /**
+     * سازندهٔ کوئری اخبار منتشرشده.
      */
     private function publishedQuery()
     {
         return News::query()
             ->with('file')
-            ->where('is_visible', true)
             ->where(fn ($query) => $query
                 ->whereNull('publish_date')
-                ->orWhereDate('publish_date', '<=', today()))
-            ->orderBy('sort_order')
-            ->orderBy('id');
+                ->orWhere('publish_date', '<=', now()))
+            ->where(fn ($query) => $query
+                ->whereNull('expiry_date')
+                ->orWhere('expiry_date', '>=', now()))
+            ->orderByDesc('publish_date')
+            ->orderByDesc('id');
     }
 
     /**
-     * تاریخ شمسی ورودی را به تاریخ میلادی تبدیل می‌کند؛ تاریخ خالی یعنی امروز.
+     * تاریخ و ساعت شمسی Y-m-d H:i را به Carbon میلادی تبدیل می‌کند؛ خالی یعنی null.
      */
-    private function normalizeDate(?string $jalali): Carbon
+    private function toGregorian(?string $jalali): ?Carbon
     {
         if ($jalali === null || $jalali === '') {
-            return now()->startOfDay();
+            return null;
         }
 
-        return Verta::parse($jalali)->toCarbon()->startOfDay();
+        return Verta::parse($jalali)->toCarbon();
     }
 }

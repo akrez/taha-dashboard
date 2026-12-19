@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Box, Card, Chip, CircularProgress, Typography } from '@mui/material';
 import { Place as PlaceIcon } from '@mui/icons-material';
-import { REGION_COUNTRIES, REGION_VIEWBOX } from './iranIraqProvincesData';
+import { REGION_COUNTRIES } from './iranIraqProvincesData';
+import { GULF_WATER_BODIES, GULF_WATER_LABELS, MAP_VIEWBOX } from './gulfWaterData';
 
 const IDLE_FILL = 'rgba(148, 197, 255, 0.07)';
 const IDLE_STROKE = 'rgba(96, 165, 250, 0.22)';
@@ -217,7 +218,7 @@ export default function IranProjectsMap({
 
                     <Box
                         component="svg"
-                        viewBox={REGION_VIEWBOX}
+                        viewBox={MAP_VIEWBOX}
                         role="img"
                         aria-label="نقشه تعاملی ایران و عراق"
                         sx={{
@@ -235,7 +236,29 @@ export default function IranProjectsMap({
                                 <stop offset="55%" stopColor="#2563eb" />
                                 <stop offset="100%" stopColor="#1d4ed8" />
                             </linearGradient>
+                            <linearGradient id="gulfWater" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.4" />
+                                <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.28" />
+                            </linearGradient>
+                            <filter id="gulfWaterSoft" x="-6%" y="-6%" width="112%" height="112%">
+                                <feGaussianBlur stdDeviation="1.6" />
+                            </filter>
                         </defs>
+
+                        {/* پهنهٔ آبی خلیج فارس و دریای عمان (زیر لایهٔ خشکی). */}
+                        <g aria-hidden="true" filter="url(#gulfWaterSoft)">
+                            {GULF_WATER_BODIES.map((body) => (
+                                <path
+                                    key={body.name}
+                                    d={body.d}
+                                    fill="url(#gulfWater)"
+                                    stroke="rgba(56, 189, 248, 0.35)"
+                                    strokeWidth={0.7}
+                                    strokeLinejoin="round"
+                                    fillRule="evenodd"
+                                />
+                            ))}
+                        </g>
 
                         {REGION_COUNTRIES.map((country) => (
                             <g key={country.code}>
@@ -268,6 +291,29 @@ export default function IranProjectsMap({
                                     </text>
                                 )}
                             </g>
+                        ))}
+
+                        {/* برچسب آب‌های جنوبی روی لایهٔ خشکی. */}
+                        {GULF_WATER_LABELS.map((label) => (
+                            <text
+                                key={label.name}
+                                x={label.x}
+                                y={label.y}
+                                textAnchor="middle"
+                                aria-hidden="true"
+                                style={{
+                                    fill: 'rgba(147, 197, 253, 0.92)',
+                                    fontSize: 20,
+                                    fontWeight: 700,
+                                    letterSpacing: 1,
+                                    pointerEvents: 'none',
+                                    paintOrder: 'stroke',
+                                    stroke: 'rgba(2, 6, 23, 0.6)',
+                                    strokeWidth: 3.5,
+                                }}
+                            >
+                                {label.name}
+                            </text>
                         ))}
                     </Box>
                 </Box>
@@ -312,6 +358,11 @@ export default function IranProjectsMap({
                     />
                     <LegendItem color="#38bdf8" border="#e0f2fe" label="انتخاب‌شده" />
                     <LegendItem color={IDLE_FILL} border={IDLE_STROKE} label="بدون پروژه" />
+                    <LegendItem
+                        color="rgba(56, 189, 248, 0.35)"
+                        border="rgba(56, 189, 248, 0.5)"
+                        label="پهنهٔ آبی"
+                    />
                 </Box>
             </Box>
         </Card>

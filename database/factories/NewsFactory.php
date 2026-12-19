@@ -24,8 +24,7 @@ class NewsFactory extends Factory
             'short_description' => fake()->sentence(),
             'description' => fake()->paragraph(),
             'publish_date' => fake()->dateTimeBetween('-1 year', 'now'),
-            'sort_order' => fake()->numberBetween(0, 10),
-            'is_visible' => true,
+            'expiry_date' => null,
             'show_on_home' => true,
         ];
     }

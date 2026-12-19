@@ -142,8 +142,7 @@ export default function NewsTable() {
                                 <TableCell>تصویر</TableCell>
                                 <TableCell>عنوان</TableCell>
                                 <TableCell>تاریخ انتشار</TableCell>
-                                <TableCell>ترتیب</TableCell>
-                                <TableCell>نمایش</TableCell>
+                                <TableCell>تاریخ انقضا</TableCell>
                                 <TableCell>صفحه اول</TableCell>
                                 <TableCell>عملیات</TableCell>
                             </TableRow>
@@ -151,7 +150,7 @@ export default function NewsTable() {
                         <TableBody>
                             {loading ? (
                                 <TableRow>
-                                    <TableCell colSpan={7}>
+                                    <TableCell colSpan={6}>
                                         <CircularProgress size={24} sx={{ my: 2 }} />
                                     </TableCell>
                                 </TableRow>
@@ -196,14 +195,12 @@ export default function NewsTable() {
                                             )}
                                         </TableCell>
                                         <TableCell>{item.publish_date_label || '—'}</TableCell>
-                                        <TableCell>{item.sort_order}</TableCell>
                                         <TableCell>
-                                            <Chip
-                                                size="small"
-                                                label={item.is_visible ? 'نمایش' : 'مخفی'}
-                                                color={item.is_visible ? 'success' : 'default'}
-                                                variant={item.is_visible ? 'filled' : 'outlined'}
-                                            />
+                                            {item.expiry_date_label || (
+                                                <Typography variant="caption" color="text.secondary">
+                                                    بدون انقضا
+                                                </Typography>
+                                            )}
                                         </TableCell>
                                         <TableCell>
                                             <Chip
@@ -238,7 +235,7 @@ export default function NewsTable() {
                             )}
                             {!loading && items.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={7}>
+                                    <TableCell colSpan={6}>
                                         خبری ثبت نشده است
                                     </TableCell>
                                 </TableRow>

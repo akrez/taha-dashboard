@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Api\News;
 
-use App\Rules\JalaliDate;
+use App\Rules\JalaliDateTime;
 use App\Support\Digits;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -15,6 +15,7 @@ abstract class BaseNewsRequest extends FormRequest
      */
     private const DATE_FIELDS = [
         'publish_date',
+        'expiry_date',
     ];
 
     /**
@@ -56,9 +57,8 @@ abstract class BaseNewsRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'short_description' => ['nullable', 'string', 'max:500'],
             'description' => ['nullable', 'string', 'max:20000'],
-            'publish_date' => ['nullable', new JalaliDate],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-            'is_visible' => ['nullable', 'boolean'],
+            'publish_date' => ['nullable', new JalaliDateTime],
+            'expiry_date' => ['nullable', new JalaliDateTime],
             'show_on_home' => ['nullable', 'boolean'],
             'image' => ['nullable', 'image', 'max:5120'],
         ];

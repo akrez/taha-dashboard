@@ -21,8 +21,7 @@ class News extends Model
         'short_description',
         'description',
         'publish_date',
-        'sort_order',
-        'is_visible',
+        'expiry_date',
         'show_on_home',
         'created_by',
     ];
@@ -33,10 +32,9 @@ class News extends Model
     protected function casts(): array
     {
         return [
-            'publish_date' => 'date',
-            'is_visible' => 'boolean',
+            'publish_date' => 'datetime',
+            'expiry_date' => 'datetime',
             'show_on_home' => 'boolean',
-            'sort_order' => 'integer',
         ];
     }
 
