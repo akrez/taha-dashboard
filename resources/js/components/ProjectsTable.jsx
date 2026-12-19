@@ -381,21 +381,24 @@ export default function ProjectsTable() {
                         <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                             <Button
                                 variant="outlined"
+                                color="success"
                                 startIcon={exporting ? <CircularProgress size={18} /> : <DownloadIcon />}
                                 onClick={exportProjects}
                                 disabled={exporting}
                             >
-                                خروجی Excel
+                                خروجی فایل پروژه‌ها
                             </Button>
                             <Button
                                 variant="outlined"
+                                color="secondary"
                                 startIcon={<UploadIcon />}
                                 onClick={openImportDialog}
                             >
-                                ورود فایل
+                                ورود فایل پروژه‌ها
                             </Button>
                             <Button
                                 variant="outlined"
+                                color="success"
                                 startIcon={exportingAddenda ? <CircularProgress size={18} /> : <DownloadIcon />}
                                 onClick={exportAddenda}
                                 disabled={exportingAddenda}
@@ -404,7 +407,8 @@ export default function ProjectsTable() {
                             </Button>
                             <Button
                                 variant="outlined"
-                                startIcon={<AddendaIcon />}
+                                color="secondary"
+                                startIcon={<UploadIcon />}
                                 onClick={openAddendaImportDialog}
                             >
                                 ورود الحاقیه‌ها
@@ -413,6 +417,7 @@ export default function ProjectsTable() {
                                 <>
                                     <Button
                                         variant="outlined"
+                                        color="success"
                                         startIcon={exportingStatements ? <CircularProgress size={18} /> : <DownloadIcon />}
                                         onClick={exportStatements}
                                         disabled={exportingStatements}
@@ -421,7 +426,8 @@ export default function ProjectsTable() {
                                     </Button>
                                     <Button
                                         variant="outlined"
-                                        startIcon={<StatementIcon />}
+                                        color="secondary"
+                                        startIcon={<UploadIcon />}
                                         onClick={openStatementsImportDialog}
                                     >
                                         ورود صورت وضعیت‌ها
@@ -685,7 +691,7 @@ export default function ProjectsTable() {
                     <Alert severity="info" sx={{ mt: 2 }}>
                         <Typography variant="body2" component="div">
                             <Box component="ul" sx={{ my: 0, pr: 2 }}>
-                                <li>برای دریافت قالب استاندارد، از دکمه «خروجی Excel» استفاده کنید.</li>
+                                <li>برای دریافت قالب استاندارد، از دکمه «خروجی فایل پروژه‌ها» استفاده کنید.</li>
                                 <li>کد داخلی سپهر شناسه یکتای پروژه است و باید بین ۷ تا ۹ رقم باشد.</li>
                                 <li>مقادیر خالی هنگام به‌روزرسانی جایگزین مقدار قبلی می‌شوند و پروژه‌های خارج از فایل بدون تغییر می‌مانند.</li>
                                 <li>در صورت نبود کارفرما در سیستم، کارفرمای جدید به‌صورت خودکار ایجاد می‌شود.</li>
